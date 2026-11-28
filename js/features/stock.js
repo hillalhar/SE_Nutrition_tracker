@@ -1,13 +1,13 @@
 /*
  * NutriTrack: fitur stok & harga
- * Tandai bahan kosong, ubah harga per 100 g.
+ * Tandai bahan kosong, lihat bahan pengganti, ubah harga per 100 g.
  */
 'use strict'
 
 function setPrice(id, value) {
   const n = Number(value)
   const next = { ...state.prices }
-  if (!n || n === BASE_PRICE[id]) delete next[id]
+  if (!n || n === basePriceOf(id)) delete next[id]
   else next[id] = n
   setState('prices', next)
 }
@@ -27,12 +27,13 @@ function viewStock(ctx) {
         <h2 class="cat-title">${CATEGORIES[cat]}</h2>
         <ul class="rows">
           ${items.map((f) => {
+            const subs = f.available ? [] : findSubstitutes(f, foods)
             const edited = state.prices[f.id] !== undefined
             return `
               <li class="stock-row${f.available ? '' : ' is-empty'}">
                 <div class="stock-main">
                   <span class="stock-name">${f.name}</span>
-                  ${f.available ? '' : '<span class="stock-subs">Bahan ini sedang kosong</span>'}
+                  ${f.available ? '' : `<span class="stock-subs">Ganti dengan: ${subs.length ? subs.map((s) => s.food.name).join(', ') : 'belum ada alternatif tersedia'}</span>`}
                 </div>
                 <label class="price-field">
                   <span class="sr-only">Harga ${f.name} per 100 ${f.unit}</span>
@@ -40,7 +41,7 @@ function viewStock(ctx) {
                   <input type="number" min="0" step="100" value="${f.price}" data-change="price" data-id="${f.id}">
                   <em>/100 ${f.unit}</em>
                 </label>
-                ${edited ? `<button class="link small" data-action="price-reset" data-id="${f.id}" title="Harga awal ${formatRp(BASE_PRICE[f.id])}">Reset</button>` : ''}
+                ${edited ? `<button class="link small" data-action="price-reset" data-id="${f.id}" title="Harga awal ${formatRp(basePriceOf(f.id))}">Reset</button>` : ''}
                 <button class="toggle${f.available ? ' is-on' : ''}" role="switch" aria-checked="${f.available}" data-action="stock-toggle" data-id="${f.id}">
                   ${f.available ? 'Tersedia' : 'Kosong'}
                 </button>
@@ -56,7 +57,7 @@ function viewStock(ctx) {
         <h2>Stok dan harga bahan</h2>
         <span class="muted">${emptyCount ? `${emptyCount} bahan kosong` : 'Semua bahan tersedia'}</span>
       </div>
-      <p class="muted">Tandai bahan yang sedang kosong di tempat belanjamu, dan ubah harga supaya sesuai pasar di dekatmu.</p>
+      <p class="muted">Tandai bahan yang sedang kosong di tempat belanjamu. Aplikasi akan menyarankan penggantinya. Ubah harga supaya sesuai pasar di dekatmu.</p>
       <div class="toolbar">
         <input class="search" type="search" placeholder="Cari bahan" value="${esc(S.query)}" data-input="stock-query" data-focus="stock-query" aria-label="Cari bahan">
         <label class="check">
@@ -78,7 +79,7 @@ App.on('click', {
     setState('stock', { ...state.stock, [id]: !(state.stock[id] !== false) })
   },
   'stock-all': () => setState('stock', {}),
-  'price-reset': (el) => setPrice(el.dataset.id, BASE_PRICE[el.dataset.id]),
+  'price-reset': (el) => setPrice(el.dataset.id, basePriceOf(el.dataset.id)),
 })
 
 App.on('input', {

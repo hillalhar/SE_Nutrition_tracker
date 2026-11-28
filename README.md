@@ -11,8 +11,8 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 | 01 | Profil & target gizi | Anggota 1 | ✅ Selesai |
 | 02 | Catat makan | Anggota 2 | ✅ Selesai |
 | 03 | Progres Hari ini | Anggota 3 | ✅ Selesai |
-| 04 | Stok & harga | Anggota 4 | 🆕 Tahap ini |
-| 05 | Bahan pengganti | Anggota 5 | ⏳ Belum |
+| 04 | Stok & harga | Anggota 4 | ✅ Selesai |
+| 05 | Bahan pengganti | Anggota 5 | 🆕 Tahap ini |
 | 06 | Rencana budget | Anggota 1 | ⏳ Belum |
 | 07 | Ringkasan mingguan | Anggota 2 | ⏳ Belum |
 | 08 | Pengingat & notifikasi | Anggota 3 | ⏳ Belum |
@@ -22,17 +22,20 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 | 12 | Catatan makan ke database | Anggota 2 | ⏳ Belum |
 | 13 | Stok, harga & budget ke database | Anggota 3 | ⏳ Belum |
 | 14 | Pengingat ke database | Anggota 4 | ⏳ Belum |
-| 15 | Versi final | Anggota 5 | ⏳ Belum |
+| 15 | Rilis pertama | Anggota 5 | ⏳ Belum |
+| 16 | Tambah bahan sendiri | Anggota 1 | ⏳ Belum |
+| 17 | Daftar acuan TKPI & saran typo | Anggota 2 | ⏳ Belum |
+| 18 | Cadangan USDA & kamus alias | Anggota 3 | ⏳ Belum |
 
-## Yang baru di tahap 04
+## Yang baru di tahap 05
 
-- Menu baru Stok & harga: tandai bahan yang kosong dan ubah harga per 100 g.
-- Bahan kosong diberi label "Kosong" di daftar Catat makan.
+- Saran bahan pengganti (`js/logic/substitution.js`) untuk bahan yang kosong.
+- Muncul saat memilih bahan kosong di Catat makan, dan di baris bahan kosong pada menu Stok & harga.
 
 ## Cara menjalankan
 
 Tidak perlu install apa pun. **Double-click `index.html`**, aplikasi langsung terbuka di browser.
-Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 9 test lulus"**.
+Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 11 test lulus"**.
 
 ## Arsitektur
 
@@ -63,7 +66,8 @@ nutritrack/
 │   │   ├── profile.js
 │   │   └── stock.js
 │   ├── logic/
-│   │   └── nutrition.js
+│   │   ├── nutrition.js
+│   │   └── substitution.js
 │   └── utils/
 │       └── format.js
 ├── README.md

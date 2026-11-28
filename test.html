@@ -30,6 +30,7 @@
     <script src="js/data/foods.js"></script>
     <script src="js/utils/format.js"></script>
     <script src="js/logic/nutrition.js"></script>
+    <script src="js/logic/substitution.js"></script>
     <script>
       // ---------- Mini test runner ----------
       const suites = []
@@ -100,6 +101,23 @@
           const s = suggestNext({ kcal: 800, protein: 30, carbs: 100, fat: 20 }, targets, allAvailable)
           expect(s.tone).toBe('kurang')
           expect(s.text).toContain('Protein masih kurang')
+        })
+      })
+
+      describe('Substitusi bahan', () => {
+        it('pengganti dada ayam adalah protein yang tersedia dan bukan dirinya sendiri', () => {
+          const list = allAvailable.map((f) => (f.id === 'paha-ayam' ? { ...f, available: false } : f))
+          const subs = findSubstitutes(list.find((f) => f.id === 'dada-ayam'), list)
+          expect(subs.length).toBeGreaterThan(0)
+          for (const s of subs) {
+            expect(s.food.id).notToBe('dada-ayam')
+            expect(s.food.id).notToBe('paha-ayam')
+            expect(['protein-hewani', 'protein-nabati']).toContain(s.food.category)
+          }
+        })
+        it('pengganti buah tetap buah', () => {
+          const subs = findSubstitutes(allAvailable.find((f) => f.id === 'apel'), allAvailable)
+          expect(subs.every((s) => s.food.category === 'buah')).toBe(true)
         })
       })
 

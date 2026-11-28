@@ -18,6 +18,11 @@ const DEFAULT_PROFILE = { name: '', sex: 'male', age: 20, weight: 65, height: 17
 // Harga awal dari database bahan, dipakai untuk tombol "Reset" harga
 const BASE_PRICE = Object.fromEntries(FOODS.map((f) => [f.id, f.price]))
 
+// Harga awal sebuah bahan (bahan tambahan pengguna memakai harga yang diisi saat menambahkannya)
+function basePriceOf(id) {
+  return BASE_PRICE[id]
+}
+
 function load(key, fallback) {
   try {
     const raw = localStorage.getItem(key)
