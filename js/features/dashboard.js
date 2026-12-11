@@ -36,6 +36,7 @@ const MACROS = [
 
 function viewDashboard(ctx) {
   const { profile, targets, todayEntries: entries, todayTotals: totals, foodById, foods } = ctx
+  const { monthSpent } = ctx
   const suggestion = suggestNext(totals, targets, foods)
   const name = esc(profile.name || 'kamu')
 
@@ -90,7 +91,22 @@ function viewDashboard(ctx) {
         : '<p class="empty">Catat sarapan atau makan terakhirmu supaya progres gizi terlihat di piring.</p>'}
     </section>
 
+    ${budgetStrip(monthSpent, totals)}
   </div>`
+}
+
+// Ringkasan budget di halaman Hari ini
+function budgetStrip(monthSpent, totals) {
+  const budgetPct = Math.min(100, (monthSpent / state.budget) * 100)
+  return `
+    <section class="panel budget-strip">
+      <div class="panel-head">
+        <h2>Budget bulan ini</h2>
+        <button class="link" data-action="tab" data-tab="budget">Lihat rencana belanja</button>
+      </div>
+      <div class="meter" aria-hidden="true"><span style="width:${budgetPct}%" class="${monthSpent > state.budget ? 'is-over' : ''}"></span></div>
+      <p>Estimasi terpakai <b>${formatRp(monthSpent)}</b> dari ${formatRp(state.budget)}. Hari ini ${formatRp(totals.cost)}.</p>
+    </section>`
 }
 
 App.registerTab({ id: 'hari-ini', label: 'Hari ini', order: 1, view: viewDashboard })
