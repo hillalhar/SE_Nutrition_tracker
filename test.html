@@ -31,6 +31,7 @@
     <script src="js/utils/format.js"></script>
     <script src="js/logic/nutrition.js"></script>
     <script src="js/logic/substitution.js"></script>
+    <script src="js/logic/planner.js"></script>
     <script>
       // ---------- Mini test runner ----------
       const suites = []
@@ -55,6 +56,8 @@
       const profile = { sex: 'male', age: 25, weight: 70, height: 175, activity: 'moderate', goal: 'maintenance' }
       const allAvailable = FOODS.map((f) => ({ ...f, available: true }))
       const foodById = Object.fromEntries(FOODS.map((f) => [f.id, f]))
+      const planProfile = { sex: 'male', age: 21, weight: 65, height: 170, activity: 'moderate', goal: 'maintenance' }
+      const planTargets = calcTargets(planProfile)
 
       describe('Perhitungan kebutuhan gizi', () => {
         it('BMR laki-laki sesuai rumus Mifflin-St Jeor', () => {
@@ -118,6 +121,44 @@
         it('pengganti buah tetap buah', () => {
           const subs = findSubstitutes(allAvailable.find((f) => f.id === 'apel'), allAvailable)
           expect(subs.every((s) => s.food.category === 'buah')).toBe(true)
+        })
+      })
+
+      describe('Meal planner berbasis budget', () => {
+        it('membuat rencana 7 hari dan total daftar belanja = biaya mingguan', () => {
+          const plan = generatePlan({ targets: planTargets, goal: 'maintenance', foods: allAvailable, monthlyBudget: 3000000 })
+          expect(plan.days).toHaveLength(7)
+          expect(plan.shoppingList.length).toBeGreaterThan(0)
+          expect(plan.shoppingList.reduce((s, x) => s + x.cost, 0)).toBeCloseTo(plan.weeklyCost, 0)
+        })
+        it('budget besar memakai mode normal dan muat di budget', () => {
+          const plan = generatePlan({ targets: planTargets, goal: 'maintenance', foods: allAvailable, monthlyBudget: 5000000 })
+          expect(plan.mode).toBe('normal')
+          expect(plan.withinBudget).toBe(true)
+        })
+        it('budget sangat kecil ditandai tidak cukup', () => {
+          const plan = generatePlan({ targets: planTargets, goal: 'maintenance', foods: allAvailable, monthlyBudget: 100000 })
+          expect(plan.withinBudget).toBe(false)
+          expect(plan.notes.some((n) => n.includes('tambahan'))).toBe(true)
+        })
+        it('tidak memakai bahan yang stoknya kosong', () => {
+          const empty = ['ikan-tongkol', 'tempe', 'nasi-putih']
+          const foods = allAvailable.map((f) => (empty.includes(f.id) ? { ...f, available: false } : f))
+          const plan = generatePlan({ targets: planTargets, goal: 'maintenance', foods, monthlyBudget: 1000000 })
+          const used = plan.days.flatMap((d) => d.items.map((i) => i.food.id))
+          for (const id of empty) expect(used.includes(id)).toBe(false)
+        })
+        it('kalori harian rencana di kisaran target saat budget cukup', () => {
+          const plan = generatePlan({ targets: planTargets, goal: 'maintenance', foods: allAvailable, monthlyBudget: 3000000 })
+          for (const d of plan.days) {
+            expect(d.totals.kcal).toBeGreaterThan(planTargets.kcal * 0.8)
+            expect(d.totals.kcal).toBeLessThan(planTargets.kcal * 1.15)
+          }
+        })
+        it('rencana bulking lebih mahal daripada cutting', () => {
+          const bulk = generatePlan({ targets: calcTargets({ ...planProfile, goal: 'bulking' }), goal: 'bulking', foods: allAvailable, monthlyBudget: 5000000 })
+          const cut = generatePlan({ targets: calcTargets({ ...planProfile, goal: 'cutting' }), goal: 'cutting', foods: allAvailable, monthlyBudget: 5000000 })
+          expect(bulk.monthlyCost).toBeGreaterThan(cut.monthlyCost)
         })
       })
 
