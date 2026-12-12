@@ -32,6 +32,7 @@
     <script src="js/logic/nutrition.js"></script>
     <script src="js/logic/substitution.js"></script>
     <script src="js/logic/planner.js"></script>
+    <script src="js/logic/summary.js"></script>
     <script>
       // ---------- Mini test runner ----------
       const suites = []
@@ -159,6 +160,27 @@
           const bulk = generatePlan({ targets: calcTargets({ ...planProfile, goal: 'bulking' }), goal: 'bulking', foods: allAvailable, monthlyBudget: 5000000 })
           const cut = generatePlan({ targets: calcTargets({ ...planProfile, goal: 'cutting' }), goal: 'cutting', foods: allAvailable, monthlyBudget: 5000000 })
           expect(bulk.monthlyCost).toBeGreaterThan(cut.monthlyCost)
+        })
+      })
+
+      describe('Ringkasan mingguan', () => {
+        const from = new Date(2026, 10, 16) // 16 November 2026
+        const t = { kcal: 2000, protein: 100, carbs: 250, fat: 60 }
+        it('tanpa catatan dianggap kosong', () => {
+          expect(weeklySummary({ logs: {}, foodById, targets: t, from }).empty).toBe(true)
+        })
+        it('rata-rata hanya dihitung dari hari yang dicatat', () => {
+          const logs = { '2026-11-16': [{ foodId: 'nasi-putih', grams: 1000 }], '2026-11-15': [{ foodId: 'nasi-putih', grams: 500 }] }
+          const s = weeklySummary({ logs, foodById, targets: t, from })
+          expect(s.logged).toHaveLength(2)
+          expect(s.avgKcal).toBeCloseTo(975)
+          expect(s.best.key).toBe('2026-11-16')
+        })
+        it('pengeluaran terbesar diurutkan dari yang termahal', () => {
+          const logs = { '2026-11-16': [{ foodId: 'telur', grams: 100 }, { foodId: 'nasi-putih', grams: 100 }, { foodId: 'telur', grams: 100 }] }
+          const top = topSpending(logs, foodById, '2026-11')
+          expect(top[0].food.id).toBe('telur')
+          expect(top[0].count).toBe(2)
         })
       })
 

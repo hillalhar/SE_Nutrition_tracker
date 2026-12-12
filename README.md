@@ -13,8 +13,8 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 | 03 | Progres Hari ini | Anggota 3 | ✅ Selesai |
 | 04 | Stok & harga | Anggota 4 | ✅ Selesai |
 | 05 | Bahan pengganti | Anggota 5 | ✅ Selesai |
-| 06 | Rencana budget | Anggota 1 | 🆕 Tahap ini |
-| 07 | Ringkasan mingguan | Anggota 2 | ⏳ Belum |
+| 06 | Rencana budget | Anggota 1 | ✅ Selesai |
+| 07 | Ringkasan mingguan | Anggota 2 | 🆕 Tahap ini |
 | 08 | Pengingat & notifikasi | Anggota 3 | ⏳ Belum |
 | 09 | Koneksi Supabase | Anggota 4 | ⏳ Belum |
 | 10 | Login & daftar akun | Anggota 5 | ⏳ Belum |
@@ -27,15 +27,15 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 | 17 | Daftar acuan TKPI & saran typo | Anggota 2 | ⏳ Belum |
 | 18 | Cadangan USDA & kamus alias | Anggota 3 | ⏳ Belum |
 
-## Yang baru di tahap 06
+## Yang baru di tahap 07
 
-- Menu Rencana budget: menu 7 hari dan daftar belanja yang menyesuaikan budget bulanan (`js/logic/planner.js`).
-- Ringkasan budget bulan ini di halaman Hari ini.
+- Menu Ringkasan: grafik kalori 7 hari, rata-rata gizi, saran, dan pengeluaran per bahan.
+- Semua hitungan ada di `js/logic/summary.js`, file fitur hanya menampilkan.
 
 ## Cara menjalankan
 
 Tidak perlu install apa pun. **Double-click `index.html`**, aplikasi langsung terbuka di browser.
-Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 17 test lulus"**.
+Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 20 test lulus"**.
 
 ## Arsitektur
 
@@ -65,11 +65,13 @@ nutritrack/
 │   │   ├── dashboard.js
 │   │   ├── foodlog.js
 │   │   ├── profile.js
-│   │   └── stock.js
+│   │   ├── stock.js
+│   │   └── summary.js
 │   ├── logic/
 │   │   ├── nutrition.js
 │   │   ├── planner.js
-│   │   └── substitution.js
+│   │   ├── substitution.js
+│   │   └── summary.js
 │   └── utils/
 │       └── format.js
 ├── README.md
