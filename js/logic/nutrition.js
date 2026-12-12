@@ -21,6 +21,8 @@ const GOALS = {
   maintenance: { label: 'Kebutuhan harian', desc: 'Menjaga berat badan dan memenuhi gizi tubuh', kcalFactor: 1.0, proteinPerKg: 1.2, fatPct: 0.3 },
 }
 
+const MEALS = ['Sarapan', 'Makan siang', 'Makan malam', 'Camilan']
+
 // Batas bawah kalori harian supaya rekomendasi tetap aman
 const MIN_KCAL = { male: 1500, female: 1200 }
 
@@ -46,3 +48,89 @@ function calcTargets(profile) {
   return { bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, protein, fat, carbs }
 }
 
+function nutrientsFor(food, grams) {
+  const k = (Number(grams) || 0) / 100
+  return {
+    kcal: food.kcal * k,
+    protein: food.protein * k,
+    carbs: food.carbs * k,
+    fat: food.fat * k,
+    cost: food.price * k,
+  }
+}
+
+const ZERO = { kcal: 0, protein: 0, carbs: 0, fat: 0, cost: 0 }
+
+function addNutrients(a, b) {
+  return {
+    kcal: a.kcal + b.kcal,
+    protein: a.protein + b.protein,
+    carbs: a.carbs + b.carbs,
+    fat: a.fat + b.fat,
+    cost: a.cost + b.cost,
+  }
+}
+
+// entries: catatan makan [{ foodId, grams }]
+function sumNutrients(entries = [], foodById = {}) {
+  return entries.reduce((acc, e) => {
+    const food = foodById[e.foodId]
+    return food ? addNutrients(acc, nutrientsFor(food, e.grams)) : acc
+  }, { ...ZERO })
+}
+
+// items: [{ food, grams }] (dipakai meal planner)
+function sumItems(items = []) {
+  return items.reduce((acc, { food, grams }) => addNutrients(acc, nutrientsFor(food, grams)), { ...ZERO })
+}
+
+// 90–110% dianggap pas
+function statusOf(value, target) {
+  if (!target) return 'pas'
+  const r = value / target
+  if (r < 0.9) return 'kurang'
+  if (r > 1.1) return 'lebih'
+  return 'pas'
+}
+
+// withName=false dipakai di tabel yang sudah menampilkan nama bahan
+function portionText(food, grams, withName = true) {
+  const n = Math.round((grams / food.portion.grams) * 2) / 2
+  const approx = n >= 0.5 ? ` (±${fmt(n, 1)} ${food.portion.unit})` : ''
+  const name = withName ? ` ${food.name.toLowerCase()}` : ''
+  return `${fmt(grams)} ${food.unit}${name}${approx}`
+}
+
+const round10 = (g) => Math.max(10, Math.round(g / 10) * 10)
+
+const isProtein = (f) => f.category === 'protein-hewani' || f.category === 'protein-nabati'
+
+// Saran makanan berikutnya berdasarkan sisa target hari ini
+function suggestNext(totals, targets, foods) {
+  const available = foods.filter((f) => f.available !== false)
+  const remKcal = targets.kcal - totals.kcal
+  const remProtein = targets.protein - totals.protein
+
+  if (totals.kcal > targets.kcal * 1.1) {
+    return { tone: 'lebih', text: `Kalori sudah lewat ${fmt(-remKcal)} kkal dari target. Kalau masih lapar, pilih sayur atau buah.` }
+  }
+  if (remProtein > 10) {
+    const best = available
+      .filter((f) => isProtein(f) && (f.protein * 4) / f.kcal >= 0.3)
+      .sort((a, b) => b.protein / b.price - a.protein / a.price)[0]
+    if (best) {
+      const grams = round10((Math.min(remProtein, 40) / best.protein) * 100)
+      return { tone: 'kurang', text: `Protein masih kurang ${fmt(remProtein)} g. Coba tambah ${portionText(best, grams)}.` }
+    }
+  }
+  if (remKcal > 150) {
+    const best = available
+      .filter((f) => f.category === 'karbohidrat')
+      .sort((a, b) => b.kcal / b.price - a.kcal / a.price)[0]
+    if (best) {
+      const grams = round10((Math.min(remKcal, 600) / best.kcal) * 100)
+      return { tone: 'kurang', text: `Masih ada ruang ${fmt(remKcal)} kkal. Contohnya ${portionText(best, grams)}.` }
+    }
+  }
+  return { tone: 'pas', text: 'Kebutuhan kalori dan protein hari ini sudah terpenuhi.' }
+}

@@ -30,6 +30,9 @@
     <script src="js/data/foods.js"></script>
     <script src="js/utils/format.js"></script>
     <script src="js/logic/nutrition.js"></script>
+    <script src="js/logic/substitution.js"></script>
+    <script src="js/logic/planner.js"></script>
+    <script src="js/logic/summary.js"></script>
     <script>
       // ---------- Mini test runner ----------
       const suites = []
@@ -52,6 +55,10 @@
 
       // ---------- Data uji ----------
       const profile = { sex: 'male', age: 25, weight: 70, height: 175, activity: 'moderate', goal: 'maintenance' }
+      const allAvailable = FOODS.map((f) => ({ ...f, available: true }))
+      const foodById = Object.fromEntries(FOODS.map((f) => [f.id, f]))
+      const planProfile = { sex: 'male', age: 21, weight: 65, height: 170, activity: 'moderate', goal: 'maintenance' }
+      const planTargets = calcTargets(planProfile)
 
       describe('Perhitungan kebutuhan gizi', () => {
         it('BMR laki-laki sesuai rumus Mifflin-St Jeor', () => {
@@ -74,6 +81,106 @@
         it('total makronutrien mendekati target kalori', () => {
           const t = calcTargets(profile)
           expect(Math.abs(t.protein * 4 + t.carbs * 4 + t.fat * 9 - t.kcal)).toBeLessThan(15)
+        })
+      })
+
+      describe('Nilai gizi makanan', () => {
+        it('menskalakan gizi sesuai gram (200 g telur)', () => {
+          const n = nutrientsFor(FOODS.find((f) => f.id === 'telur'), 200)
+          expect(n.kcal).toBeCloseTo(310)
+          expect(n.protein).toBeCloseTo(25.2)
+          expect(n.cost).toBeCloseTo(5600)
+        })
+        it('menjumlahkan catatan makan', () => {
+          const total = sumNutrients([{ foodId: 'nasi-putih', grams: 100 }, { foodId: 'telur', grams: 100 }], foodById)
+          expect(total.kcal).toBeCloseTo(285)
+        })
+        it('status 90–110% dianggap pas', () => {
+          expect(statusOf(85, 100)).toBe('kurang')
+          expect(statusOf(100, 100)).toBe('pas')
+          expect(statusOf(115, 100)).toBe('lebih')
+        })
+        it('saran makanan menyarankan protein saat protein masih kurang', () => {
+          const targets = { kcal: 2500, protein: 120, carbs: 300, fat: 70 }
+          const s = suggestNext({ kcal: 800, protein: 30, carbs: 100, fat: 20 }, targets, allAvailable)
+          expect(s.tone).toBe('kurang')
+          expect(s.text).toContain('Protein masih kurang')
+        })
+      })
+
+      describe('Substitusi bahan', () => {
+        it('pengganti dada ayam adalah protein yang tersedia dan bukan dirinya sendiri', () => {
+          const list = allAvailable.map((f) => (f.id === 'paha-ayam' ? { ...f, available: false } : f))
+          const subs = findSubstitutes(list.find((f) => f.id === 'dada-ayam'), list)
+          expect(subs.length).toBeGreaterThan(0)
+          for (const s of subs) {
+            expect(s.food.id).notToBe('dada-ayam')
+            expect(s.food.id).notToBe('paha-ayam')
+            expect(['protein-hewani', 'protein-nabati']).toContain(s.food.category)
+          }
+        })
+        it('pengganti buah tetap buah', () => {
+          const subs = findSubstitutes(allAvailable.find((f) => f.id === 'apel'), allAvailable)
+          expect(subs.every((s) => s.food.category === 'buah')).toBe(true)
+        })
+      })
+
+      describe('Meal planner berbasis budget', () => {
+        it('membuat rencana 7 hari dan total daftar belanja = biaya mingguan', () => {
+          const plan = generatePlan({ targets: planTargets, goal: 'maintenance', foods: allAvailable, monthlyBudget: 3000000 })
+          expect(plan.days).toHaveLength(7)
+          expect(plan.shoppingList.length).toBeGreaterThan(0)
+          expect(plan.shoppingList.reduce((s, x) => s + x.cost, 0)).toBeCloseTo(plan.weeklyCost, 0)
+        })
+        it('budget besar memakai mode normal dan muat di budget', () => {
+          const plan = generatePlan({ targets: planTargets, goal: 'maintenance', foods: allAvailable, monthlyBudget: 5000000 })
+          expect(plan.mode).toBe('normal')
+          expect(plan.withinBudget).toBe(true)
+        })
+        it('budget sangat kecil ditandai tidak cukup', () => {
+          const plan = generatePlan({ targets: planTargets, goal: 'maintenance', foods: allAvailable, monthlyBudget: 100000 })
+          expect(plan.withinBudget).toBe(false)
+          expect(plan.notes.some((n) => n.includes('tambahan'))).toBe(true)
+        })
+        it('tidak memakai bahan yang stoknya kosong', () => {
+          const empty = ['ikan-tongkol', 'tempe', 'nasi-putih']
+          const foods = allAvailable.map((f) => (empty.includes(f.id) ? { ...f, available: false } : f))
+          const plan = generatePlan({ targets: planTargets, goal: 'maintenance', foods, monthlyBudget: 1000000 })
+          const used = plan.days.flatMap((d) => d.items.map((i) => i.food.id))
+          for (const id of empty) expect(used.includes(id)).toBe(false)
+        })
+        it('kalori harian rencana di kisaran target saat budget cukup', () => {
+          const plan = generatePlan({ targets: planTargets, goal: 'maintenance', foods: allAvailable, monthlyBudget: 3000000 })
+          for (const d of plan.days) {
+            expect(d.totals.kcal).toBeGreaterThan(planTargets.kcal * 0.8)
+            expect(d.totals.kcal).toBeLessThan(planTargets.kcal * 1.15)
+          }
+        })
+        it('rencana bulking lebih mahal daripada cutting', () => {
+          const bulk = generatePlan({ targets: calcTargets({ ...planProfile, goal: 'bulking' }), goal: 'bulking', foods: allAvailable, monthlyBudget: 5000000 })
+          const cut = generatePlan({ targets: calcTargets({ ...planProfile, goal: 'cutting' }), goal: 'cutting', foods: allAvailable, monthlyBudget: 5000000 })
+          expect(bulk.monthlyCost).toBeGreaterThan(cut.monthlyCost)
+        })
+      })
+
+      describe('Ringkasan mingguan', () => {
+        const from = new Date(2026, 10, 16) // 16 November 2026
+        const t = { kcal: 2000, protein: 100, carbs: 250, fat: 60 }
+        it('tanpa catatan dianggap kosong', () => {
+          expect(weeklySummary({ logs: {}, foodById, targets: t, from }).empty).toBe(true)
+        })
+        it('rata-rata hanya dihitung dari hari yang dicatat', () => {
+          const logs = { '2026-11-16': [{ foodId: 'nasi-putih', grams: 1000 }], '2026-11-15': [{ foodId: 'nasi-putih', grams: 500 }] }
+          const s = weeklySummary({ logs, foodById, targets: t, from })
+          expect(s.logged).toHaveLength(2)
+          expect(s.avgKcal).toBeCloseTo(975)
+          expect(s.best.key).toBe('2026-11-16')
+        })
+        it('pengeluaran terbesar diurutkan dari yang termahal', () => {
+          const logs = { '2026-11-16': [{ foodId: 'telur', grams: 100 }, { foodId: 'nasi-putih', grams: 100 }, { foodId: 'telur', grams: 100 }] }
+          const top = topSpending(logs, foodById, '2026-11')
+          expect(top[0].food.id).toBe('telur')
+          expect(top[0].count).toBe(2)
         })
       })
 

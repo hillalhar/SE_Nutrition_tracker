@@ -146,7 +146,7 @@ button { cursor: pointer; }
 .chip:hover { color: var(--ink); border-color: var(--daun); }
 .chip.is-on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 
-input[type='number'], input[type='search'], input[type='time'], input[type='date'], input[type='email'], input[type='password'], input:not([type]), select {
+input[type='number'], input[type='search'], input[type='time'], input[type='date'], input[type='email'], input[type='password'], input:not([type]), .input-suffix input, select {
   border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface);
   padding: 0.55rem 0.7rem; min-width: 0;
 }
