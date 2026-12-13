@@ -30,9 +30,13 @@
     <script src="js/data/foods.js"></script>
     <script src="js/utils/format.js"></script>
     <script src="js/logic/nutrition.js"></script>
+<<<<<<< HEAD
+=======
     <script src="js/logic/substitution.js"></script>
     <script src="js/logic/planner.js"></script>
     <script src="js/logic/summary.js"></script>
+    <script src="js/logic/notify.js"></script>
+>>>>>>> 19d01a3 (penambahan notif)
     <script>
       // ---------- Mini test runner ----------
       const suites = []
@@ -108,6 +112,8 @@
         })
       })
 
+<<<<<<< HEAD
+=======
       describe('Substitusi bahan', () => {
         it('pengganti dada ayam adalah protein yang tersedia dan bukan dirinya sendiri', () => {
           const list = allAvailable.map((f) => (f.id === 'paha-ayam' ? { ...f, available: false } : f))
@@ -184,6 +190,26 @@
         })
       })
 
+      describe('Aturan notifikasi', () => {
+        const targets = { kcal: 2000, protein: 100 }
+        const base = { reminders: [{ id: 'r1', label: 'Sarapan', time: '07:00', enabled: true }], notify: { targetAlert: true, summaryEnabled: true, summaryTime: '21:00' } }
+        it('pengingat muncul tepat di jamnya', () => {
+          const due = dueNotifications({ ...base, totals: { kcal: 0, protein: 0 }, targets, hhmm: '07:00' })
+          expect(due.map((n) => n.key)).toContain('rem-r1')
+          expect(dueNotifications({ ...base, totals: { kcal: 0, protein: 0 }, targets, hhmm: '07:01' })).toHaveLength(0)
+        })
+        it('notifikasi target bisa dimatikan', () => {
+          const totals = { kcal: 2000, protein: 120 }
+          expect(dueNotifications({ ...base, totals, targets, hhmm: '10:00' }).map((n) => n.key)).toContain('target-protein')
+          expect(dueNotifications({ ...base, notify: { ...base.notify, targetAlert: false }, totals, targets, hhmm: '10:00' })).toHaveLength(0)
+        })
+        it('kalori berlebih memicu peringatan', () => {
+          const due = dueNotifications({ ...base, totals: { kcal: 2500, protein: 50 }, targets, hhmm: '10:00' })
+          expect(due.map((n) => n.key)).toContain('over-kcal')
+        })
+      })
+
+>>>>>>> 19d01a3 (penambahan notif)
       // ---------- Jalankan & tampilkan ----------
       let passed = 0, failed = 0
       document.getElementById('suites').innerHTML = suites.map((suite) => {
