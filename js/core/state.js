@@ -9,7 +9,23 @@
 const KEYS = {
   profile: 'nt_profile',
   logs: 'nt_logs',
+<<<<<<< HEAD
+=======
+  stock: 'nt_stock',
+  prices: 'nt_prices',
+  budget: 'nt_budget',
+  reminders: 'nt_reminders',
+  notify: 'nt_notify_settings',
+>>>>>>> 19d01a3 (penambahan notif)
 }
+
+const DEFAULT_REMINDERS = [
+  { id: 'r1', label: 'Sarapan', time: '07:00', enabled: true },
+  { id: 'r2', label: 'Makan siang', time: '12:00', enabled: true },
+  { id: 'r3', label: 'Makan malam', time: '19:00', enabled: true },
+]
+
+const DEFAULT_NOTIFY = { targetAlert: true, summaryEnabled: true, summaryTime: '21:00' }
 
 const DEFAULT_PROFILE = { name: '', sex: 'male', age: 20, weight: 65, height: 170, activity: 'moderate', goal: 'maintenance' }
 
@@ -43,6 +59,14 @@ function clearLocalData() {
 const state = {
   profile: load(KEYS.profile, null),
   logs: load(KEYS.logs, {}),
+<<<<<<< HEAD
+=======
+  stock: load(KEYS.stock, DEFAULT_STOCK),
+  prices: load(KEYS.prices, {}),
+  budget: load(KEYS.budget, 500000),
+  reminders: load(KEYS.reminders, DEFAULT_REMINDERS),
+  notify: load(KEYS.notify, DEFAULT_NOTIFY),
+>>>>>>> 19d01a3 (penambahan notif)
 }
 
 // State tampilan (tidak disimpan)
@@ -51,6 +75,12 @@ const ui = {
   editingProfile: false,
   form: { ...(state.profile || DEFAULT_PROFILE) },
   log: { date: todayKey(), query: '', category: 'semua', selectedId: null, grams: 100, meal: defaultMeal() },
+<<<<<<< HEAD
+=======
+  stockUi: { query: '', onlyEmpty: false },
+  budgetDay: 0,
+  permission: null, // diisi oleh fitur pengingat
+>>>>>>> 19d01a3 (penambahan notif)
   toasts: [],
   scrollToForm: false,
 }

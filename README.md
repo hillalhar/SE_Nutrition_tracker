@@ -10,12 +10,21 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 |---|---|---|---|
 | 01 | Profil & target gizi | Anggota 1 | ✅ Selesai |
 | 02 | Catat makan | Anggota 2 | ✅ Selesai |
+<<<<<<< HEAD
 | 03 | Progres Hari ini | Anggota 3 | 🆕 Tahap ini |
 | 04 | Stok & harga | Anggota 4 | ⏳ Belum |
 | 05 | Bahan pengganti | Anggota 5 | ⏳ Belum |
 | 06 | Rencana budget | Anggota 1 | ⏳ Belum |
 | 07 | Ringkasan mingguan | Anggota 2 | ⏳ Belum |
 | 08 | Pengingat & notifikasi | Anggota 3 | ⏳ Belum |
+=======
+| 03 | Progres Hari ini | Anggota 3 | ✅ Selesai |
+| 04 | Stok & harga | Anggota 4 | ✅ Selesai |
+| 05 | Bahan pengganti | Anggota 5 | ✅ Selesai |
+| 06 | Rencana budget | Anggota 1 | ✅ Selesai |
+| 07 | Ringkasan mingguan | Anggota 2 | ✅ Selesai |
+| 08 | Pengingat & notifikasi | Anggota 3 | 🆕 Tahap ini |
+>>>>>>> 19d01a3 (penambahan notif)
 | 09 | Koneksi Supabase | Anggota 4 | ⏳ Belum |
 | 10 | Login & daftar akun | Anggota 5 | ⏳ Belum |
 | 11 | Profil ke database | Anggota 1 | ⏳ Belum |
@@ -24,15 +33,27 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 | 14 | Pengingat ke database | Anggota 4 | ⏳ Belum |
 | 15 | Versi final | Anggota 5 | ⏳ Belum |
 
+<<<<<<< HEAD
 ## Yang baru di tahap 03
 
 - Menu Hari ini sekarang menampilkan visual piring progres kalori dan makro dari makanan yang dicatat.
 - Status kurang/pas/lebih per makro, saran makanan berikutnya, dan daftar makanan hari ini.
+=======
+## Yang baru di tahap 08
+
+- Menu Pengingat: jadwal jam makan dan izin notifikasi browser.
+- Notifikasi target tercapai, kalori berlebih, dan ringkasan harian (aturannya di `js/logic/notify.js`).
+- Semua menu sudah selesai. Fase 1 (aplikasi inti) tuntas.
+>>>>>>> 19d01a3 (penambahan notif)
 
 ## Cara menjalankan
 
 Tidak perlu install apa pun. **Double-click `index.html`**, aplikasi langsung terbuka di browser.
+<<<<<<< HEAD
 Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 9 test lulus"**.
+=======
+Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 23 test lulus"**.
+>>>>>>> 19d01a3 (penambahan notif)
 
 ## Arsitektur
 
@@ -60,9 +81,22 @@ nutritrack/
 │   ├── features/
 │   │   ├── dashboard.js
 │   │   ├── foodlog.js
+<<<<<<< HEAD
 │   │   └── profile.js
 │   ├── logic/
 │   │   └── nutrition.js
+=======
+│   │   ├── profile.js
+│   │   ├── reminders.js
+│   │   ├── stock.js
+│   │   └── summary.js
+│   ├── logic/
+│   │   ├── notify.js
+│   │   ├── nutrition.js
+│   │   ├── planner.js
+│   │   ├── substitution.js
+│   │   └── summary.js
+>>>>>>> 19d01a3 (penambahan notif)
 │   └── utils/
 │       └── format.js
 ├── README.md
