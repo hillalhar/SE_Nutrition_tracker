@@ -12,12 +12,12 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 | 02 | Catat makan | Anggota 2 | ✅ Selesai |
 | 03 | Progres Hari ini | Anggota 3 | ✅ Selesai |
 | 04 | Stok & harga | Anggota 4 | ✅ Selesai |
-| 05 | Bahan pengganti | Anggota 5 | 🆕 Tahap ini |
-| 06 | Rencana budget | Anggota 1 | ⏳ Belum |
-| 07 | Ringkasan mingguan | Anggota 2 | ⏳ Belum |
-| 08 | Pengingat & notifikasi | Anggota 3 | ⏳ Belum |
-| 09 | Koneksi Supabase | Anggota 4 | ⏳ Belum |
-| 10 | Login & daftar akun | Anggota 5 | ⏳ Belum |
+| 05 | Bahan pengganti | Anggota 5 | ✅ Selesai |
+| 06 | Rencana budget | Anggota 1 | ✅ Selesai |
+| 07 | Ringkasan mingguan | Anggota 2 | ✅ Selesai |
+| 08 | Pengingat & notifikasi | Anggota 3 | ✅ Selesai |
+| 09 | Koneksi Supabase | Anggota 4 | ✅ Selesai |
+| 10 | Login & daftar akun | Anggota 5 | 🆕 Tahap ini |
 | 11 | Profil ke database | Anggota 1 | ⏳ Belum |
 | 12 | Catatan makan ke database | Anggota 2 | ⏳ Belum |
 | 13 | Stok, harga & budget ke database | Anggota 3 | ⏳ Belum |
@@ -27,15 +27,26 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 | 17 | Daftar acuan TKPI & saran typo | Anggota 2 | ⏳ Belum |
 | 18 | Cadangan USDA & kamus alias | Anggota 3 | ⏳ Belum |
 
-## Yang baru di tahap 05
+## Yang baru di tahap 10
 
-- Saran bahan pengganti (`js/logic/substitution.js`) untuk bahan yang kosong.
-- Muncul saat memilih bahan kosong di Catat makan, dan di baris bahan kosong pada menu Stok & harga.
+- Layar Masuk / Daftar memakai Supabase Auth (email + kata sandi).
+- Tombol Keluar di header. Saat keluar, data di perangkat dihapus.
+- Pilihan "Pakai tanpa akun" untuk yang tidak mau mendaftar.
 
 ## Cara menjalankan
 
 Tidak perlu install apa pun. **Double-click `index.html`**, aplikasi langsung terbuka di browser.
-Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 11 test lulus"**.
+Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 23 test lulus"**.
+Selama `js/backend/config.js` masih kosong, aplikasi berjalan dalam **mode offline** (data hanya di browser). Cara menghubungkan ke Supabase ada di bagian berikutnya.
+
+## Database (Supabase)
+
+1. Daftar di [supabase.com](https://supabase.com), lalu **New project** (region Singapore). Satu project untuk satu tim sudah cukup.
+2. Buka **Authentication → Sign In / Providers → Email**. Pastikan Email aktif. Untuk demo di kelas, matikan **Confirm email** supaya akun bisa langsung dipakai tanpa membuka email konfirmasi.
+3. Buka **Project Settings → API** (atau tombol **Connect**). Salin **Project URL** dan kunci **anon / publishable** ke `js/backend/config.js`.
+4. Buka `index.html`. Layar **Masuk / Daftar** harus muncul (artinya sudah terhubung ke server).
+
+> **Keamanan:** kunci **anon / publishable** memang dibuat untuk dipakai di frontend dan aman di-commit, karena data dilindungi Row Level Security. Kunci **service_role / secret** **jangan pernah** dimasukkan ke kode atau di-push ke GitHub.
 
 ## Arsitektur
 
@@ -44,7 +55,9 @@ Aplikasi memakai **layered architecture** di dalam browser. Setiap lapisan hanya
 1. **Tampilan**: `css/`, fungsi `view...()` di `js/features/`, dan `render()` di `js/core/app.js`.
 2. **Event handler**: `App.on(...)` di setiap file `js/features/`, diteruskan oleh `dispatch()` di `js/core/app.js`.
 3. **Logika**: `js/logic/`. Murni perhitungan, tidak menyentuh HTML maupun penyimpanan, jadi bisa diuji di `test.html`.
-4. **Data**: `js/data/foods.js` dan `js/core/state.js` (satu-satunya yang membaca/menulis localStorage).
+4. **Data**: `js/data/foods.js` dan `js/core/state.js` (satu-satunya yang membaca/menulis localStorage), ditambah `js/backend/` untuk Supabase.
+
+Mulai tahap 09, lapisan data juga berkomunikasi dengan server Supabase (**client-server**). Fitur tidak pernah memanggil Supabase langsung.
 
 ## Struktur file
 
@@ -53,6 +66,9 @@ nutritrack/
 ├── css/
 │   └── style.css
 ├── js/
+│   ├── backend/
+│   │   ├── client.js
+│   │   └── config.js
 │   ├── core/
 │   │   ├── app.js
 │   │   ├── helpers.js
@@ -61,13 +77,20 @@ nutritrack/
 │   ├── data/
 │   │   └── foods.js
 │   ├── features/
+│   │   ├── account.js
+│   │   ├── budget.js
 │   │   ├── dashboard.js
 │   │   ├── foodlog.js
 │   │   ├── profile.js
-│   │   └── stock.js
+│   │   ├── reminders.js
+│   │   ├── stock.js
+│   │   └── summary.js
 │   ├── logic/
+│   │   ├── notify.js
 │   │   ├── nutrition.js
-│   │   └── substitution.js
+│   │   ├── planner.js
+│   │   ├── substitution.js
+│   │   └── summary.js
 │   └── utils/
 │       └── format.js
 ├── README.md

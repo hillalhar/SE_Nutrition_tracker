@@ -57,7 +57,7 @@ function viewStock(ctx) {
         <h2>Stok dan harga bahan</h2>
         <span class="muted">${emptyCount ? `${emptyCount} bahan kosong` : 'Semua bahan tersedia'}</span>
       </div>
-      <p class="muted">Tandai bahan yang sedang kosong di tempat belanjamu. Aplikasi akan menyarankan penggantinya. Ubah harga supaya sesuai pasar di dekatmu.</p>
+      <p class="muted">Tandai bahan yang sedang kosong di tempat belanjamu. Bahan kosong tidak dipakai di rencana budget, dan aplikasi menyarankan penggantinya. Ubah harga supaya perhitungan budget sesuai pasar di dekatmu.</p>
       <div class="toolbar">
         <input class="search" type="search" placeholder="Cari bahan" value="${esc(S.query)}" data-input="stock-query" data-focus="stock-query" aria-label="Cari bahan">
         <label class="check">

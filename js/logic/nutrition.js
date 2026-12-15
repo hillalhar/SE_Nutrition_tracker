@@ -79,6 +79,11 @@ function sumNutrients(entries = [], foodById = {}) {
   }, { ...ZERO })
 }
 
+// items: [{ food, grams }] (dipakai meal planner)
+function sumItems(items = []) {
+  return items.reduce((acc, { food, grams }) => addNutrients(acc, nutrientsFor(food, grams)), { ...ZERO })
+}
+
 // 90–110% dianggap pas
 function statusOf(value, target) {
   if (!target) return 'pas'

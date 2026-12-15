@@ -11,7 +11,18 @@ const KEYS = {
   logs: 'nt_logs',
   stock: 'nt_stock',
   prices: 'nt_prices',
+  budget: 'nt_budget',
+  reminders: 'nt_reminders',
+  notify: 'nt_notify_settings',
 }
+
+const DEFAULT_REMINDERS = [
+  { id: 'r1', label: 'Sarapan', time: '07:00', enabled: true },
+  { id: 'r2', label: 'Makan siang', time: '12:00', enabled: true },
+  { id: 'r3', label: 'Makan malam', time: '19:00', enabled: true },
+]
+
+const DEFAULT_NOTIFY = { targetAlert: true, summaryEnabled: true, summaryTime: '21:00' }
 
 const DEFAULT_PROFILE = { name: '', sex: 'male', age: 20, weight: 65, height: 170, activity: 'moderate', goal: 'maintenance' }
 
@@ -55,6 +66,9 @@ const state = {
   logs: load(KEYS.logs, {}),
   stock: load(KEYS.stock, DEFAULT_STOCK),
   prices: load(KEYS.prices, {}),
+  budget: load(KEYS.budget, 500000),
+  reminders: load(KEYS.reminders, DEFAULT_REMINDERS),
+  notify: load(KEYS.notify, DEFAULT_NOTIFY),
 }
 
 // State tampilan (tidak disimpan)
@@ -64,6 +78,8 @@ const ui = {
   form: { ...(state.profile || DEFAULT_PROFILE) },
   log: { date: todayKey(), query: '', category: 'semua', selectedId: null, grams: 100, meal: defaultMeal() },
   stockUi: { query: '', onlyEmpty: false },
+  budgetDay: 0,
+  permission: null, // diisi oleh fitur pengingat
   toasts: [],
   scrollToForm: false,
 }
@@ -94,9 +110,14 @@ function getContext() {
   const foods = getFoods()
   const foodById = Object.fromEntries(foods.map((f) => [f.id, f]))
   const todayEntries = state.logs[todayKey()] || []
+  const month = monthKey()
+  const monthSpent = Object.entries(state.logs)
+    .filter(([k]) => k.startsWith(month))
+    .reduce((s, [, entries]) => s + sumNutrients(entries, foodById).cost, 0)
   return {
     profile: state.profile,
     targets: calcTargets(state.profile),
     foods, foodById, todayEntries, todayTotals: sumNutrients(todayEntries, foodById),
+    monthSpent,
   }
 }
