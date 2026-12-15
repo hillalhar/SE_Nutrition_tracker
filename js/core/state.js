@@ -16,7 +16,6 @@ const KEYS = {
   budget: 'nt_budget',
   reminders: 'nt_reminders',
   notify: 'nt_notify_settings',
->>>>>>> 19d01a3 (penambahan notif)
 }
 
 const DEFAULT_REMINDERS = [
@@ -74,7 +73,6 @@ const state = {
   budget: load(KEYS.budget, 500000),
   reminders: load(KEYS.reminders, DEFAULT_REMINDERS),
   notify: load(KEYS.notify, DEFAULT_NOTIFY),
->>>>>>> 19d01a3 (penambahan notif)
 }
 
 // State tampilan (tidak disimpan)
@@ -88,7 +86,6 @@ const ui = {
   stockUi: { query: '', onlyEmpty: false },
   budgetDay: 0,
   permission: null, // diisi oleh fitur pengingat
->>>>>>> 19d01a3 (penambahan notif)
   toasts: [],
   scrollToForm: false,
 }
