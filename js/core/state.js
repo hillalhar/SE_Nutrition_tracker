@@ -9,8 +9,6 @@
 const KEYS = {
   profile: 'nt_profile',
   logs: 'nt_logs',
-<<<<<<< HEAD
-=======
   stock: 'nt_stock',
   prices: 'nt_prices',
   budget: 'nt_budget',
@@ -66,8 +64,6 @@ function clearLocalData() {
 const state = {
   profile: load(KEYS.profile, null),
   logs: load(KEYS.logs, {}),
-<<<<<<< HEAD
-=======
   stock: load(KEYS.stock, DEFAULT_STOCK),
   prices: load(KEYS.prices, {}),
   budget: load(KEYS.budget, 500000),
@@ -81,8 +77,6 @@ const ui = {
   editingProfile: false,
   form: { ...(state.profile || DEFAULT_PROFILE) },
   log: { date: todayKey(), query: '', category: 'semua', selectedId: null, grams: 100, meal: defaultMeal() },
-<<<<<<< HEAD
-=======
   stockUi: { query: '', onlyEmpty: false },
   budgetDay: 0,
   permission: null, // diisi oleh fitur pengingat
@@ -92,10 +86,18 @@ const ui = {
 
 // Satu-satunya cara fitur mengubah data: simpan, kabari modul lain, lalu gambar ulang
 function setState(key, value) {
+  const prev = state[key]
   state[key] = value
   save(KEYS[key], value)
+  AppEvents.emit('state-changed', { key, prev, value })
   render()
   App.runTicks()
+}
+
+// Mengganti data dengan data dari server tanpa memicu sinkronisasi ulang
+function replaceState(key, value) {
+  state[key] = value
+  save(KEYS[key], value)
 }
 
 function defaultMeal() {
