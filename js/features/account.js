@@ -1,6 +1,6 @@
 /*
  * NutriTrack: fitur akun & status server
- * Status koneksi di header, layar masuk/daftar, dan tombol keluar akun.
+ * Status koneksi & sinkronisasi di header, layar masuk/daftar, dan tombol keluar akun.
  */
 'use strict'
 
@@ -69,7 +69,8 @@ function viewLoading(text) {
 
 // Layar yang menutupi aplikasi sebelum pengguna masuk atau memilih tanpa akun
 App.setGate(() => {
-  if (!Backend.isConfigured() || Backend.user) return null
+  if (!Backend.isConfigured() || Backend.user && !Sync.loading) return null
+  if (Backend.user) return viewLoading('Memuat data dari akunmu…')
   if (ui.guest) return null
   if (Backend.status === 'connecting' || Backend.status === 'offline') return viewLoading('Menghubungkan ke server…')
   return viewAuth()
@@ -109,9 +110,10 @@ async function signOut() {
 // ---------- Status di header ----------
 function statusChip() {
   if (Backend.user) {
+    const label = { syncing: 'Menyimpan…', synced: 'Tersimpan di akun', error: 'Gagal menyimpan', idle: 'Terhubung' }[Sync.status]
     return `
       <div class="account">
-        <span class="server-chip is-online" title="${esc(Backend.user.email)}">${esc(Backend.user.email)}</span>
+        <button class="server-chip is-${Sync.status}" data-action="sync-retry" title="${esc(Sync.lastError || Backend.user.email)}" ${Sync.status === 'error' ? '' : 'disabled'}>${label}${Sync.status === 'error' ? ' · Coba lagi' : ''}</button>
         <button class="link small" data-action="sign-out">Keluar</button>
       </div>`
   }
@@ -140,6 +142,7 @@ App.on('click', {
     render()
   },
   'sign-out': () => signOut(),
+  'sync-retry': () => Sync.retry(),
 })
 
 App.on('input', {

@@ -22,7 +22,7 @@
     <main class="test-page">
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>NutriTrack</span></div>
       <h1>Unit test</h1>
-      <p class="muted">Menguji fungsi di js/logic/ (lapisan logika). Muat ulang halaman untuk menjalankan ulang.</p>
+      <p class="muted">Menguji fungsi di js/logic/ (lapisan logika) dan js/backend/mapping.js (pemetaan data ke tabel database). Muat ulang halaman untuk menjalankan ulang.</p>
       <p id="result" class="summary-line"></p>
       <div id="suites"></div>
     </main>
@@ -30,12 +30,11 @@
     <script src="js/data/foods.js"></script>
     <script src="js/utils/format.js"></script>
     <script src="js/logic/nutrition.js"></script>
-<<<<<<< HEAD
-=======
     <script src="js/logic/substitution.js"></script>
     <script src="js/logic/planner.js"></script>
     <script src="js/logic/summary.js"></script>
     <script src="js/logic/notify.js"></script>
+    <script src="js/backend/mapping.js"></script>
     <script>
       // ---------- Mini test runner ----------
       const suites = []
@@ -111,8 +110,6 @@
         })
       })
 
-<<<<<<< HEAD
-=======
       describe('Substitusi bahan', () => {
         it('pengganti dada ayam adalah protein yang tersedia dan bukan dirinya sendiri', () => {
           const list = allAvailable.map((f) => (f.id === 'paha-ayam' ? { ...f, available: false } : f))
@@ -205,6 +202,18 @@
         it('kalori berlebih memicu peringatan', () => {
           const due = dueNotifications({ ...base, totals: { kcal: 2500, protein: 50 }, targets, hhmm: '10:00' })
           expect(due.map((n) => n.key)).toContain('over-kcal')
+        })
+      })
+
+      describe('Pemetaan data ke database', () => {
+        it('profil tetap sama setelah disimpan lalu dibaca dari tabel profiles', () => {
+          const p = { name: 'Seb', sex: 'male', age: 21, weight: 65, height: 170, activity: 'moderate', goal: 'bulking' }
+          const back = rowToProfile({ ...profileToRow(p), user_id: 'u1', updated_at: '2026-11-16T00:00:00Z' })
+          expect(JSON.stringify(back)).toBe(JSON.stringify(p))
+        })
+        it('baris profil kosong (akun baru) dianggap belum ada profil', () => {
+          expect(rowToProfile({ user_id: 'u1', goal: null })).toBe(null)
+          expect(rowToProfile(null)).toBe(null)
         })
       })
 
