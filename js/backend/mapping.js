@@ -25,3 +25,31 @@ function rowToProfile(row) {
     goal: row.goal,
   }
 }
+
+// ---------- Perbandingan perubahan ----------
+// Membandingkan dua daftar baris berdasarkan kunci; hasilnya baris yang perlu disimpan dan kunci yang perlu dihapus.
+// Dengan begini yang dikirim ke server hanya data yang berubah, bukan semuanya.
+function diffRows(prevRows, nextRows, key = 'id') {
+  const prev = new Map(prevRows.map((r) => [r[key], JSON.stringify(r)]))
+  const next = new Set(nextRows.map((r) => r[key]))
+  return {
+    upserts: nextRows.filter((r) => prev.get(r[key]) !== JSON.stringify(r)),
+    deletes: [...prev.keys()].filter((k) => !next.has(k)),
+  }
+}
+
+// ---------- Catatan makan (tabel food_logs) ----------
+// Aplikasi: { 'YYYY-MM-DD': [{ id, foodId, grams, meal, time }] }  ->  satu baris per entri
+function logsToRows(logs) {
+  return Object.entries(logs || {}).flatMap(([date, entries]) =>
+    entries.map((e) => ({ id: e.id, log_date: date, food_id: e.foodId, grams: Number(e.grams), meal: e.meal, logged_at: e.time || null })),
+  )
+}
+
+function rowsToLogs(rows) {
+  const logs = {}
+  for (const r of rows || []) {
+    ;(logs[r.log_date] = logs[r.log_date] || []).push({ id: r.id, foodId: r.food_id, grams: Number(r.grams), meal: r.meal, time: r.logged_at || '' })
+  }
+  return logs
+}

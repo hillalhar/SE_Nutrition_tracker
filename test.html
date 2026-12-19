@@ -215,6 +215,18 @@
           expect(rowToProfile({ user_id: 'u1', goal: null })).toBe(null)
           expect(rowToProfile(null)).toBe(null)
         })
+        it('catatan makan tetap sama setelah dipetakan ke baris food_logs dan kembali', () => {
+          const logs = { '2026-11-16': [{ id: 'a', foodId: 'telur', grams: 110, meal: 'Sarapan', time: '2026-11-16T00:30:00.000Z' }] }
+          const rows = logsToRows(logs)
+          expect(rows[0].log_date).toBe('2026-11-16')
+          expect(JSON.stringify(rowsToLogs(rows))).toBe(JSON.stringify(logs))
+        })
+        it('hanya catatan yang berubah yang dikirim ke server', () => {
+          const a = { id: 'a', grams: 100 }, b = { id: 'b', grams: 50 }, c = { id: 'c', grams: 70 }
+          const d = diffRows([a, b], [{ ...a, grams: 150 }, c])
+          expect(d.upserts.map((r) => r.id).join()).toBe('a,c')
+          expect(d.deletes.join()).toBe('b')
+        })
       })
 
       // ---------- Jalankan & tampilkan ----------
