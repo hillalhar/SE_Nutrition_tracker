@@ -12,7 +12,17 @@ const KEYS = {
   stock: 'nt_stock',
   prices: 'nt_prices',
   budget: 'nt_budget',
+  reminders: 'nt_reminders',
+  notify: 'nt_notify_settings',
 }
+
+const DEFAULT_REMINDERS = [
+  { id: 'r1', label: 'Sarapan', time: '07:00', enabled: true },
+  { id: 'r2', label: 'Makan siang', time: '12:00', enabled: true },
+  { id: 'r3', label: 'Makan malam', time: '19:00', enabled: true },
+]
+
+const DEFAULT_NOTIFY = { targetAlert: true, summaryEnabled: true, summaryTime: '21:00' }
 
 const DEFAULT_PROFILE = { name: '', sex: 'male', age: 20, weight: 65, height: 170, activity: 'moderate', goal: 'maintenance' }
 
@@ -57,6 +67,8 @@ const state = {
   stock: load(KEYS.stock, DEFAULT_STOCK),
   prices: load(KEYS.prices, {}),
   budget: load(KEYS.budget, 500000),
+  reminders: load(KEYS.reminders, DEFAULT_REMINDERS),
+  notify: load(KEYS.notify, DEFAULT_NOTIFY),
 }
 
 // State tampilan (tidak disimpan)
@@ -67,16 +79,25 @@ const ui = {
   log: { date: todayKey(), query: '', category: 'semua', selectedId: null, grams: 100, meal: defaultMeal() },
   stockUi: { query: '', onlyEmpty: false },
   budgetDay: 0,
+  permission: null, // diisi oleh fitur pengingat
   toasts: [],
   scrollToForm: false,
 }
 
 // Satu-satunya cara fitur mengubah data: simpan, kabari modul lain, lalu gambar ulang
 function setState(key, value) {
+  const prev = state[key]
   state[key] = value
   save(KEYS[key], value)
+  AppEvents.emit('state-changed', { key, prev, value })
   render()
   App.runTicks()
+}
+
+// Mengganti data dengan data dari server tanpa memicu sinkronisasi ulang
+function replaceState(key, value) {
+  state[key] = value
+  save(KEYS[key], value)
 }
 
 function defaultMeal() {

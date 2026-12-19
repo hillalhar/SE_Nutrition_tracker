@@ -22,7 +22,7 @@
     <main class="test-page">
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>NutriTrack</span></div>
       <h1>Unit test</h1>
-      <p class="muted">Menguji fungsi di js/logic/ (lapisan logika). Muat ulang halaman untuk menjalankan ulang.</p>
+      <p class="muted">Menguji fungsi di js/logic/ (lapisan logika) dan js/backend/mapping.js (pemetaan data ke tabel database). Muat ulang halaman untuk menjalankan ulang.</p>
       <p id="result" class="summary-line"></p>
       <div id="suites"></div>
     </main>
@@ -33,6 +33,8 @@
     <script src="js/logic/substitution.js"></script>
     <script src="js/logic/planner.js"></script>
     <script src="js/logic/summary.js"></script>
+    <script src="js/logic/notify.js"></script>
+    <script src="js/backend/mapping.js"></script>
     <script>
       // ---------- Mini test runner ----------
       const suites = []
@@ -181,6 +183,49 @@
           const top = topSpending(logs, foodById, '2026-11')
           expect(top[0].food.id).toBe('telur')
           expect(top[0].count).toBe(2)
+        })
+      })
+
+      describe('Aturan notifikasi', () => {
+        const targets = { kcal: 2000, protein: 100 }
+        const base = { reminders: [{ id: 'r1', label: 'Sarapan', time: '07:00', enabled: true }], notify: { targetAlert: true, summaryEnabled: true, summaryTime: '21:00' } }
+        it('pengingat muncul tepat di jamnya', () => {
+          const due = dueNotifications({ ...base, totals: { kcal: 0, protein: 0 }, targets, hhmm: '07:00' })
+          expect(due.map((n) => n.key)).toContain('rem-r1')
+          expect(dueNotifications({ ...base, totals: { kcal: 0, protein: 0 }, targets, hhmm: '07:01' })).toHaveLength(0)
+        })
+        it('notifikasi target bisa dimatikan', () => {
+          const totals = { kcal: 2000, protein: 120 }
+          expect(dueNotifications({ ...base, totals, targets, hhmm: '10:00' }).map((n) => n.key)).toContain('target-protein')
+          expect(dueNotifications({ ...base, notify: { ...base.notify, targetAlert: false }, totals, targets, hhmm: '10:00' })).toHaveLength(0)
+        })
+        it('kalori berlebih memicu peringatan', () => {
+          const due = dueNotifications({ ...base, totals: { kcal: 2500, protein: 50 }, targets, hhmm: '10:00' })
+          expect(due.map((n) => n.key)).toContain('over-kcal')
+        })
+      })
+
+      describe('Pemetaan data ke database', () => {
+        it('profil tetap sama setelah disimpan lalu dibaca dari tabel profiles', () => {
+          const p = { name: 'Seb', sex: 'male', age: 21, weight: 65, height: 170, activity: 'moderate', goal: 'bulking' }
+          const back = rowToProfile({ ...profileToRow(p), user_id: 'u1', updated_at: '2026-11-16T00:00:00Z' })
+          expect(JSON.stringify(back)).toBe(JSON.stringify(p))
+        })
+        it('baris profil kosong (akun baru) dianggap belum ada profil', () => {
+          expect(rowToProfile({ user_id: 'u1', goal: null })).toBe(null)
+          expect(rowToProfile(null)).toBe(null)
+        })
+        it('catatan makan tetap sama setelah dipetakan ke baris food_logs dan kembali', () => {
+          const logs = { '2026-11-16': [{ id: 'a', foodId: 'telur', grams: 110, meal: 'Sarapan', time: '2026-11-16T00:30:00.000Z' }] }
+          const rows = logsToRows(logs)
+          expect(rows[0].log_date).toBe('2026-11-16')
+          expect(JSON.stringify(rowsToLogs(rows))).toBe(JSON.stringify(logs))
+        })
+        it('hanya catatan yang berubah yang dikirim ke server', () => {
+          const a = { id: 'a', grams: 100 }, b = { id: 'b', grams: 50 }, c = { id: 'c', grams: 70 }
+          const d = diffRows([a, b], [{ ...a, grams: 150 }, c])
+          expect(d.upserts.map((r) => r.id).join()).toBe('a,c')
+          expect(d.deletes.join()).toBe('b')
         })
       })
 
