@@ -34,7 +34,7 @@ function viewSetup() {
     <div class="setup-intro">
       ${brand()}
       <h1>${editing ? 'Ubah profil gizi' : 'Isi piringmu sesuai tujuan dan budget'}</h1>
-      <p class="lead">Data ini dipakai untuk menghitung kebutuhan kalori dan makronutrien harianmu. Semua tersimpan di browser ini saja.</p>
+      <p class="lead">Data ini dipakai untuk menghitung kebutuhan kalori dan makronutrien harianmu. ${Backend.user ? 'Tersimpan di akunmu, jadi bisa dibuka dari perangkat lain.' : 'Tersimpan di browser ini saja.'}</p>
     </div>
 
     <form class="setup-form" data-submit="profile" novalidate>

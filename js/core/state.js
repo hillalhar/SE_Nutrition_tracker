@@ -9,14 +9,11 @@
 const KEYS = {
   profile: 'nt_profile',
   logs: 'nt_logs',
-<<<<<<< HEAD
-=======
   stock: 'nt_stock',
   prices: 'nt_prices',
   budget: 'nt_budget',
   reminders: 'nt_reminders',
   notify: 'nt_notify_settings',
->>>>>>> 19d01a3 (penambahan notif)
 }
 
 const DEFAULT_REMINDERS = [
@@ -28,6 +25,14 @@ const DEFAULT_REMINDERS = [
 const DEFAULT_NOTIFY = { targetAlert: true, summaryEnabled: true, summaryTime: '21:00' }
 
 const DEFAULT_PROFILE = { name: '', sex: 'male', age: 20, weight: 65, height: 170, activity: 'moderate', goal: 'maintenance' }
+
+// Harga awal dari database bahan, dipakai untuk tombol "Reset" harga
+const BASE_PRICE = Object.fromEntries(FOODS.map((f) => [f.id, f.price]))
+
+// Harga awal sebuah bahan (bahan tambahan pengguna memakai harga yang diisi saat menambahkannya)
+function basePriceOf(id) {
+  return BASE_PRICE[id]
+}
 
 function load(key, fallback) {
   try {
@@ -59,14 +64,11 @@ function clearLocalData() {
 const state = {
   profile: load(KEYS.profile, null),
   logs: load(KEYS.logs, {}),
-<<<<<<< HEAD
-=======
   stock: load(KEYS.stock, DEFAULT_STOCK),
   prices: load(KEYS.prices, {}),
   budget: load(KEYS.budget, 500000),
   reminders: load(KEYS.reminders, DEFAULT_REMINDERS),
   notify: load(KEYS.notify, DEFAULT_NOTIFY),
->>>>>>> 19d01a3 (penambahan notif)
 }
 
 // State tampilan (tidak disimpan)
@@ -75,22 +77,27 @@ const ui = {
   editingProfile: false,
   form: { ...(state.profile || DEFAULT_PROFILE) },
   log: { date: todayKey(), query: '', category: 'semua', selectedId: null, grams: 100, meal: defaultMeal() },
-<<<<<<< HEAD
-=======
   stockUi: { query: '', onlyEmpty: false },
   budgetDay: 0,
   permission: null, // diisi oleh fitur pengingat
->>>>>>> 19d01a3 (penambahan notif)
   toasts: [],
   scrollToForm: false,
 }
 
 // Satu-satunya cara fitur mengubah data: simpan, kabari modul lain, lalu gambar ulang
 function setState(key, value) {
+  const prev = state[key]
   state[key] = value
   save(KEYS[key], value)
+  AppEvents.emit('state-changed', { key, prev, value })
   render()
   App.runTicks()
+}
+
+// Mengganti data dengan data dari server tanpa memicu sinkronisasi ulang
+function replaceState(key, value) {
+  state[key] = value
+  save(KEYS[key], value)
 }
 
 function defaultMeal() {
@@ -103,7 +110,7 @@ function defaultMeal() {
 
 // Database bahan digabung dengan stok & harga yang diubah user
 function getFoods() {
-  return FOODS.map((f) => ({ ...f, available: true }))
+  return FOODS.map((f) => ({ ...f, price: state.prices[f.id] ?? f.price, available: state.stock[f.id] !== false }))
 }
 
 // Data yang dibutuhkan semua halaman, dihitung sekali setiap render
@@ -111,9 +118,14 @@ function getContext() {
   const foods = getFoods()
   const foodById = Object.fromEntries(foods.map((f) => [f.id, f]))
   const todayEntries = state.logs[todayKey()] || []
+  const month = monthKey()
+  const monthSpent = Object.entries(state.logs)
+    .filter(([k]) => k.startsWith(month))
+    .reduce((s, [, entries]) => s + sumNutrients(entries, foodById).cost, 0)
   return {
     profile: state.profile,
     targets: calcTargets(state.profile),
     foods, foodById, todayEntries, todayTotals: sumNutrients(todayEntries, foodById),
+    monthSpent,
   }
 }

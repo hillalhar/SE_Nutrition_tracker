@@ -38,9 +38,19 @@ function viewLog(ctx) {
   let form = '<p class="empty">Pilih makanan di daftar untuk mengatur porsi dan menambahkannya ke catatan.</p>'
   if (selected) {
     const preview = nutrientsFor(selected, L.grams)
+    const subs = selected.available ? [] : findSubstitutes(selected, foods)
     form = `
       <div class="entry-form">
         <h2>${selected.name}</h2>
+        ${selected.available ? '' : `
+          <div class="notice">
+            <p><b>Stok ${selected.name.toLowerCase()} sedang kosong.</b> Alternatif yang tersedia:</p>
+            <ul class="subs">
+              ${subs.length
+                ? subs.map(({ food, reason }) => `<li><button class="link" data-action="log-choose" data-id="${food.id}">${food.name}</button><small>${reason}</small></li>`).join('')
+                : '<li>Belum ada alternatif yang tersedia.</li>'}
+            </ul>
+          </div>`}
         <div class="field-row">
           <label class="field">
             <span>Jumlah</span>
@@ -99,6 +109,7 @@ function viewLog(ctx) {
           <li>
             <button class="row row-btn${L.selectedId === f.id ? ' is-selected' : ''}" data-action="log-choose" data-id="${f.id}">
               <span class="row-main">${f.name}<small>${fmt(f.kcal)} kkal, ${fmt(f.protein, 1)} g protein per 100 ${f.unit}</small></span>
+              ${f.available ? '' : '<span class="status status-lebih">Kosong</span>'}
             </button>
           </li>`).join('')}
         ${filtered.length ? '' : '<li class="empty">Tidak ada makanan dengan nama itu. Coba kata lain atau pilih kategori Semua.</li>'}
