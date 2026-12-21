@@ -238,6 +238,11 @@
           expect(d.upserts.map((r) => r.food_id).join()).toBe('tempe')
           expect(d.deletes.join()).toBe('tahu')
         })
+        it('urutan pengingat tetap sama setelah dibaca dari database', () => {
+          const list = [{ id: 'r2', label: 'Makan siang', time: '12:00', enabled: true }, { id: 'r1', label: 'Sarapan', time: '07:00', enabled: false }]
+          const rows = remindersToRows(list).reverse()
+          expect(JSON.stringify(rowsToReminders(rows))).toBe(JSON.stringify(list))
+        })
       })
 
       // ---------- Jalankan & tampilkan ----------

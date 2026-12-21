@@ -71,3 +71,15 @@ function pricesToRows(prices) {
 function rowsToPrices(rows) {
   return Object.fromEntries((rows || []).map((r) => [r.food_id, Number(r.price_per_100g)]))
 }
+
+// ---------- Pengingat (tabel reminders) ----------
+// Urutan pengingat disimpan di kolom position supaya tampil sama di semua perangkat
+function remindersToRows(reminders) {
+  return (reminders || []).map((r, i) => ({ id: r.id, label: r.label, time: r.time, enabled: !!r.enabled, position: i }))
+}
+
+function rowsToReminders(rows) {
+  return [...(rows || [])]
+    .sort((a, b) => a.position - b.position)
+    .map((r) => ({ id: r.id, label: r.label, time: r.time, enabled: r.enabled }))
+}

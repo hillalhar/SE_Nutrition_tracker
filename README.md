@@ -20,29 +20,30 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 | 10 | Login & daftar akun | Anggota 5 | ✅ Selesai |
 | 11 | Profil ke database | Anggota 1 | ✅ Selesai |
 | 12 | Catatan makan ke database | Anggota 2 | ✅ Selesai |
-| 13 | Stok, harga & budget ke database | Anggota 3 | 🆕 Tahap ini |
-| 14 | Pengingat ke database | Anggota 4 | ⏳ Belum |
+| 13 | Stok, harga & budget ke database | Anggota 3 | ✅ Selesai |
+| 14 | Pengingat ke database | Anggota 4 | 🆕 Tahap ini |
 | 15 | Rilis pertama | Anggota 5 | ⏳ Belum |
 | 16 | Tambah bahan sendiri | Anggota 1 | ⏳ Belum |
 | 17 | Daftar acuan TKPI & saran typo | Anggota 2 | ⏳ Belum |
 | 18 | Cadangan USDA & kamus alias | Anggota 3 | ⏳ Belum |
 
-## Yang baru di tahap 13
+## Yang baru di tahap 14
 
-- Tabel `stock_status` dan `custom_prices`, serta kolom `profiles.monthly_budget`.
-- Bahan kosong, harga yang diubah, dan budget bulanan ikut tersimpan di akun.
+- Tabel `reminders` dan kolom `profiles.notify_settings`.
+- Data yang gagal terkirim dikirim ulang otomatis saat internet kembali.
+- Semua data sudah ada di database: masuk dari HP atau laptop lain, datanya sama.
 
 ## Cara menjalankan
 
 Tidak perlu install apa pun. **Double-click `index.html`**, aplikasi langsung terbuka di browser.
-Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 29 test lulus"**.
+Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 30 test lulus"**.
 Selama `js/backend/config.js` masih kosong, aplikasi berjalan dalam **mode offline** (data hanya di browser). Cara menghubungkan ke Supabase ada di bagian berikutnya.
 
 ## Database (Supabase)
 
 1. Daftar di [supabase.com](https://supabase.com), lalu **New project** (region Singapore). Satu project untuk satu tim sudah cukup.
 2. Buka **Authentication → Sign In / Providers → Email**. Pastikan Email aktif. Untuk demo di kelas, matikan **Confirm email** supaya akun bisa langsung dipakai tanpa membuka email konfirmasi.
-3. Buka **SQL Editor → New query**, lalu jalankan file berikut **berurutan** (tempel isi file → **Run**): `supabase/001_profiles.sql`, `supabase/002_food_logs.sql`, `supabase/003_stock_prices_budget.sql`. Semua file aman dijalankan ulang.
+3. Buka **SQL Editor → New query**, lalu jalankan file berikut **berurutan** (tempel isi file → **Run**): `supabase/001_profiles.sql`, `supabase/002_food_logs.sql`, `supabase/003_stock_prices_budget.sql`, `supabase/004_reminders.sql`. Semua file aman dijalankan ulang.
 4. Buka **Project Settings → API** (atau tombol **Connect**). Salin **Project URL** dan kunci **anon / publishable** ke `js/backend/config.js`.
 5. Buka `index.html`. Layar **Masuk / Daftar** harus muncul (artinya sudah terhubung ke server).
 
@@ -50,10 +51,11 @@ Selama `js/backend/config.js` masih kosong, aplikasi berjalan dalam **mode offli
 
 | Tabel | Isi |
 |---|---|
-| `profiles` | profil, budget bulanan |
+| `profiles` | profil, budget bulanan, pengaturan notifikasi |
 | `food_logs` | catatan makan |
 | `stock_status` | bahan yang ditandai kosong |
 | `custom_prices` | harga yang diubah pengguna |
+| `reminders` | jadwal pengingat |
 
 Semua tabel memakai **Row Level Security**: setiap akun hanya bisa membaca, menambah, mengubah, dan menghapus baris miliknya sendiri. Tamu tanpa login tidak bisa membaca apa pun.
 
@@ -81,6 +83,7 @@ nutritrack/
 │   │   ├── tables/
 │   │   │   ├── food-logs.js
 │   │   │   ├── profiles.js
+│   │   │   ├── reminders.js
 │   │   │   └── stock-prices.js
 │   │   ├── client.js
 │   │   ├── config.js
@@ -113,7 +116,8 @@ nutritrack/
 ├── supabase/
 │   ├── 001_profiles.sql
 │   ├── 002_food_logs.sql
-│   └── 003_stock_prices_budget.sql
+│   ├── 003_stock_prices_budget.sql
+│   └── 004_reminders.sql
 ├── README.md
 ├── index.html
 └── test.html
