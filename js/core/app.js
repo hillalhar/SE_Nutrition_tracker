@@ -31,6 +31,7 @@ function viewShell() {
     <header class="topbar">
       ${brand()}
       <div class="topbar-side">
+        ${AppSlots.render('header')}
         <button class="profile-chip" data-action="edit-profile">
           <span class="profile-name">${esc(state.profile.name || 'Profil')}</span>
           <span class="profile-goal">${GOALS[state.profile.goal].label}</span>
@@ -56,7 +57,8 @@ function render() {
   document.querySelectorAll('[data-keep-scroll]').forEach((el) => (scrolls[el.dataset.keepScroll] = el.scrollTop))
 
   const app = document.getElementById('app')
-  app.innerHTML = !state.profile || ui.editingProfile ? viewSetup() : viewShell()
+  // Layar login (kalau ada) menutupi aplikasi; setelah itu profil wajib diisi dulu
+  app.innerHTML = App.gate() || (!state.profile || ui.editingProfile ? viewSetup() : viewShell())
 
   document.querySelectorAll('[data-keep-scroll]').forEach((el) => {
     if (scrolls[el.dataset.keepScroll]) el.scrollTop = scrolls[el.dataset.keepScroll]
@@ -65,7 +67,15 @@ function render() {
     const el = document.querySelector(`[data-focus="${focus.key}"]`)
     if (el) {
       el.focus()
-      try { if (focus.start !== null) el.setSelectionRange(focus.start, focus.end) } catch { /* input number */ }
+      if (focus.start !== null) {
+        try { el.setSelectionRange(focus.start, focus.end) } catch { /* jenis input tanpa posisi kursor */ }
+      } else if (typeof el.value === 'string') {
+        // Input seperti type="email" tidak bisa dibaca posisi kursornya:
+        // isi ulang nilainya supaya kursor pindah ke akhir, bukan kembali ke awal
+        const value = el.value
+        el.value = ''
+        el.value = value
+      }
     }
   }
   if (ui.scrollToForm) {

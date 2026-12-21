@@ -22,7 +22,7 @@
     <main class="test-page">
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>NutriTrack</span></div>
       <h1>Unit test</h1>
-      <p class="muted">Menguji fungsi di js/logic/ (lapisan logika). Muat ulang halaman untuk menjalankan ulang.</p>
+      <p class="muted">Menguji fungsi di js/logic/ (lapisan logika) dan js/backend/mapping.js (pemetaan data ke tabel database). Muat ulang halaman untuk menjalankan ulang.</p>
       <p id="result" class="summary-line"></p>
       <div id="suites"></div>
     </main>
@@ -30,6 +30,11 @@
     <script src="js/data/foods.js"></script>
     <script src="js/utils/format.js"></script>
     <script src="js/logic/nutrition.js"></script>
+    <script src="js/logic/substitution.js"></script>
+    <script src="js/logic/planner.js"></script>
+    <script src="js/logic/summary.js"></script>
+    <script src="js/logic/notify.js"></script>
+    <script src="js/backend/mapping.js"></script>
     <script>
       // ---------- Mini test runner ----------
       const suites = []
@@ -54,6 +59,8 @@
       const profile = { sex: 'male', age: 25, weight: 70, height: 175, activity: 'moderate', goal: 'maintenance' }
       const allAvailable = FOODS.map((f) => ({ ...f, available: true }))
       const foodById = Object.fromEntries(FOODS.map((f) => [f.id, f]))
+      const planProfile = { sex: 'male', age: 21, weight: 65, height: 170, activity: 'moderate', goal: 'maintenance' }
+      const planTargets = calcTargets(planProfile)
 
       describe('Perhitungan kebutuhan gizi', () => {
         it('BMR laki-laki sesuai rumus Mifflin-St Jeor', () => {
@@ -100,6 +107,141 @@
           const s = suggestNext({ kcal: 800, protein: 30, carbs: 100, fat: 20 }, targets, allAvailable)
           expect(s.tone).toBe('kurang')
           expect(s.text).toContain('Protein masih kurang')
+        })
+      })
+
+      describe('Substitusi bahan', () => {
+        it('pengganti dada ayam adalah protein yang tersedia dan bukan dirinya sendiri', () => {
+          const list = allAvailable.map((f) => (f.id === 'paha-ayam' ? { ...f, available: false } : f))
+          const subs = findSubstitutes(list.find((f) => f.id === 'dada-ayam'), list)
+          expect(subs.length).toBeGreaterThan(0)
+          for (const s of subs) {
+            expect(s.food.id).notToBe('dada-ayam')
+            expect(s.food.id).notToBe('paha-ayam')
+            expect(['protein-hewani', 'protein-nabati']).toContain(s.food.category)
+          }
+        })
+        it('pengganti buah tetap buah', () => {
+          const subs = findSubstitutes(allAvailable.find((f) => f.id === 'apel'), allAvailable)
+          expect(subs.every((s) => s.food.category === 'buah')).toBe(true)
+        })
+      })
+
+      describe('Meal planner berbasis budget', () => {
+        it('membuat rencana 7 hari dan total daftar belanja = biaya mingguan', () => {
+          const plan = generatePlan({ targets: planTargets, goal: 'maintenance', foods: allAvailable, monthlyBudget: 3000000 })
+          expect(plan.days).toHaveLength(7)
+          expect(plan.shoppingList.length).toBeGreaterThan(0)
+          expect(plan.shoppingList.reduce((s, x) => s + x.cost, 0)).toBeCloseTo(plan.weeklyCost, 0)
+        })
+        it('budget besar memakai mode normal dan muat di budget', () => {
+          const plan = generatePlan({ targets: planTargets, goal: 'maintenance', foods: allAvailable, monthlyBudget: 5000000 })
+          expect(plan.mode).toBe('normal')
+          expect(plan.withinBudget).toBe(true)
+        })
+        it('budget sangat kecil ditandai tidak cukup', () => {
+          const plan = generatePlan({ targets: planTargets, goal: 'maintenance', foods: allAvailable, monthlyBudget: 100000 })
+          expect(plan.withinBudget).toBe(false)
+          expect(plan.notes.some((n) => n.includes('tambahan'))).toBe(true)
+        })
+        it('tidak memakai bahan yang stoknya kosong', () => {
+          const empty = ['ikan-tongkol', 'tempe', 'nasi-putih']
+          const foods = allAvailable.map((f) => (empty.includes(f.id) ? { ...f, available: false } : f))
+          const plan = generatePlan({ targets: planTargets, goal: 'maintenance', foods, monthlyBudget: 1000000 })
+          const used = plan.days.flatMap((d) => d.items.map((i) => i.food.id))
+          for (const id of empty) expect(used.includes(id)).toBe(false)
+        })
+        it('kalori harian rencana di kisaran target saat budget cukup', () => {
+          const plan = generatePlan({ targets: planTargets, goal: 'maintenance', foods: allAvailable, monthlyBudget: 3000000 })
+          for (const d of plan.days) {
+            expect(d.totals.kcal).toBeGreaterThan(planTargets.kcal * 0.8)
+            expect(d.totals.kcal).toBeLessThan(planTargets.kcal * 1.15)
+          }
+        })
+        it('rencana bulking lebih mahal daripada cutting', () => {
+          const bulk = generatePlan({ targets: calcTargets({ ...planProfile, goal: 'bulking' }), goal: 'bulking', foods: allAvailable, monthlyBudget: 5000000 })
+          const cut = generatePlan({ targets: calcTargets({ ...planProfile, goal: 'cutting' }), goal: 'cutting', foods: allAvailable, monthlyBudget: 5000000 })
+          expect(bulk.monthlyCost).toBeGreaterThan(cut.monthlyCost)
+        })
+      })
+
+      describe('Ringkasan mingguan', () => {
+        const from = new Date(2026, 10, 16) // 16 November 2026
+        const t = { kcal: 2000, protein: 100, carbs: 250, fat: 60 }
+        it('tanpa catatan dianggap kosong', () => {
+          expect(weeklySummary({ logs: {}, foodById, targets: t, from }).empty).toBe(true)
+        })
+        it('rata-rata hanya dihitung dari hari yang dicatat', () => {
+          const logs = { '2026-11-16': [{ foodId: 'nasi-putih', grams: 1000 }], '2026-11-15': [{ foodId: 'nasi-putih', grams: 500 }] }
+          const s = weeklySummary({ logs, foodById, targets: t, from })
+          expect(s.logged).toHaveLength(2)
+          expect(s.avgKcal).toBeCloseTo(975)
+          expect(s.best.key).toBe('2026-11-16')
+        })
+        it('pengeluaran terbesar diurutkan dari yang termahal', () => {
+          const logs = { '2026-11-16': [{ foodId: 'telur', grams: 100 }, { foodId: 'nasi-putih', grams: 100 }, { foodId: 'telur', grams: 100 }] }
+          const top = topSpending(logs, foodById, '2026-11')
+          expect(top[0].food.id).toBe('telur')
+          expect(top[0].count).toBe(2)
+        })
+      })
+
+      describe('Aturan notifikasi', () => {
+        const targets = { kcal: 2000, protein: 100 }
+        const base = { reminders: [{ id: 'r1', label: 'Sarapan', time: '07:00', enabled: true }], notify: { targetAlert: true, summaryEnabled: true, summaryTime: '21:00' } }
+        it('pengingat muncul tepat di jamnya', () => {
+          const due = dueNotifications({ ...base, totals: { kcal: 0, protein: 0 }, targets, hhmm: '07:00' })
+          expect(due.map((n) => n.key)).toContain('rem-r1')
+          expect(dueNotifications({ ...base, totals: { kcal: 0, protein: 0 }, targets, hhmm: '07:01' })).toHaveLength(0)
+        })
+        it('notifikasi target bisa dimatikan', () => {
+          const totals = { kcal: 2000, protein: 120 }
+          expect(dueNotifications({ ...base, totals, targets, hhmm: '10:00' }).map((n) => n.key)).toContain('target-protein')
+          expect(dueNotifications({ ...base, notify: { ...base.notify, targetAlert: false }, totals, targets, hhmm: '10:00' })).toHaveLength(0)
+        })
+        it('kalori berlebih memicu peringatan', () => {
+          const due = dueNotifications({ ...base, totals: { kcal: 2500, protein: 50 }, targets, hhmm: '10:00' })
+          expect(due.map((n) => n.key)).toContain('over-kcal')
+        })
+      })
+
+      describe('Pemetaan data ke database', () => {
+        it('profil tetap sama setelah disimpan lalu dibaca dari tabel profiles', () => {
+          const p = { name: 'Seb', sex: 'male', age: 21, weight: 65, height: 170, activity: 'moderate', goal: 'bulking' }
+          const back = rowToProfile({ ...profileToRow(p), user_id: 'u1', updated_at: '2026-11-16T00:00:00Z' })
+          expect(JSON.stringify(back)).toBe(JSON.stringify(p))
+        })
+        it('baris profil kosong (akun baru) dianggap belum ada profil', () => {
+          expect(rowToProfile({ user_id: 'u1', goal: null })).toBe(null)
+          expect(rowToProfile(null)).toBe(null)
+        })
+        it('catatan makan tetap sama setelah dipetakan ke baris food_logs dan kembali', () => {
+          const logs = { '2026-11-16': [{ id: 'a', foodId: 'telur', grams: 110, meal: 'Sarapan', time: '2026-11-16T00:30:00.000Z' }] }
+          const rows = logsToRows(logs)
+          expect(rows[0].log_date).toBe('2026-11-16')
+          expect(JSON.stringify(rowsToLogs(rows))).toBe(JSON.stringify(logs))
+        })
+        it('hanya catatan yang berubah yang dikirim ke server', () => {
+          const a = { id: 'a', grams: 100 }, b = { id: 'b', grams: 50 }, c = { id: 'c', grams: 70 }
+          const d = diffRows([a, b], [{ ...a, grams: 150 }, c])
+          expect(d.upserts.map((r) => r.id).join()).toBe('a,c')
+          expect(d.deletes.join()).toBe('b')
+        })
+        it('stok dan harga tetap sama setelah dipetakan ke tabel', () => {
+          const stock = { 'daging-sapi': false, tempe: true }
+          const prices = { tempe: 2500 }
+          expect(JSON.stringify(rowsToStock(stockToRows(stock)))).toBe(JSON.stringify(stock))
+          expect(JSON.stringify(rowsToPrices(pricesToRows(prices)))).toBe(JSON.stringify(prices))
+        })
+        it('perubahan harga dibandingkan per bahan (food_id)', () => {
+          const d = diffRows(pricesToRows({ tempe: 2500, tahu: 1500 }), pricesToRows({ tempe: 3000 }), 'food_id')
+          expect(d.upserts.map((r) => r.food_id).join()).toBe('tempe')
+          expect(d.deletes.join()).toBe('tahu')
+        })
+        it('urutan pengingat tetap sama setelah dibaca dari database', () => {
+          const list = [{ id: 'r2', label: 'Makan siang', time: '12:00', enabled: true }, { id: 'r1', label: 'Sarapan', time: '07:00', enabled: false }]
+          const rows = remindersToRows(list).reverse()
+          expect(JSON.stringify(rowsToReminders(rows))).toBe(JSON.stringify(list))
         })
       })
 
