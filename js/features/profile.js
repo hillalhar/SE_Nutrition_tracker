@@ -34,7 +34,7 @@ function viewSetup() {
     <div class="setup-intro">
       ${brand()}
       <h1>${editing ? 'Ubah profil gizi' : 'Isi piringmu sesuai tujuan dan budget'}</h1>
-      <p class="lead">Data ini dipakai untuk menghitung kebutuhan kalori dan makronutrien harianmu. Semua tersimpan di browser ini saja.</p>
+      <p class="lead">Data ini dipakai untuk menghitung kebutuhan kalori dan makronutrien harianmu. ${Backend.user ? 'Tersimpan di akunmu, jadi bisa dibuka dari perangkat lain.' : 'Tersimpan di browser ini saja.'}</p>
     </div>
 
     <form class="setup-form" data-submit="profile" novalidate>
@@ -98,8 +98,19 @@ function viewSetup() {
   </div>`
 }
 
-function resetAll() {
-  if (!window.confirm('Hapus semua data (profil, catatan makan, stok, pengingat)?')) return
+// Hak pengguna untuk menghapus datanya: data di browser dan (kalau masuk akun) di database ikut dihapus
+async function resetAll() {
+  const where = Backend.user ? 'di perangkat ini dan di akunmu. Setelah itu kamu keluar dari akun' : 'di perangkat ini'
+  if (!window.confirm(`Hapus semua data NutriTrack (profil, catatan makan, stok, pengingat) ${where}?`)) return
+  if (Backend.user) {
+    try {
+      await Sync.deleteRemoteData()
+      await Backend.signOut()
+    } catch (err) {
+      pushToast('Gagal menghapus data di server', err.message || 'Coba lagi saat koneksi stabil.')
+      return
+    }
+  }
   clearLocalData()
   window.location.reload()
 }

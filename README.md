@@ -17,34 +17,47 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 | 07 | Ringkasan mingguan | Anggota 2 | ✅ Selesai |
 | 08 | Pengingat & notifikasi | Anggota 3 | ✅ Selesai |
 | 09 | Koneksi Supabase | Anggota 4 | ✅ Selesai |
-| 10 | Login & daftar akun | Anggota 5 | 🆕 Tahap ini |
-| 11 | Profil ke database | Anggota 1 | ⏳ Belum |
-| 12 | Catatan makan ke database | Anggota 2 | ⏳ Belum |
-| 13 | Stok, harga & budget ke database | Anggota 3 | ⏳ Belum |
-| 14 | Pengingat ke database | Anggota 4 | ⏳ Belum |
-| 15 | Rilis pertama | Anggota 5 | ⏳ Belum |
+| 10 | Login & daftar akun | Anggota 5 | ✅ Selesai |
+| 11 | Profil ke database | Anggota 1 | ✅ Selesai |
+| 12 | Catatan makan ke database | Anggota 2 | ✅ Selesai |
+| 13 | Stok, harga & budget ke database | Anggota 3 | ✅ Selesai |
+| 14 | Pengingat ke database | Anggota 4 | ✅ Selesai |
+| 15 | Rilis pertama | Anggota 5 | 🆕 Tahap ini |
 | 16 | Tambah bahan sendiri | Anggota 1 | ⏳ Belum |
 | 17 | Daftar acuan TKPI & saran typo | Anggota 2 | ⏳ Belum |
 | 18 | Cadangan USDA & kamus alias | Anggota 3 | ⏳ Belum |
 
-## Yang baru di tahap 10
+## Yang baru di tahap 15
 
-- Layar Masuk / Daftar memakai Supabase Auth (email + kata sandi).
-- Tombol Keluar di header. Saat keluar, data di perangkat dihapus.
-- Pilihan "Pakai tanpa akun" untuk yang tidak mau mendaftar.
+- Tombol "Hapus semua data" juga menghapus data di database (hak pengguna atas datanya).
+- `supabase/schema-lengkap.sql`: semua tabel dalam satu file untuk setup baru.
+- README lengkap, unit test lengkap, siap di-hosting di GitHub Pages.
 
 ## Cara menjalankan
 
 Tidak perlu install apa pun. **Double-click `index.html`**, aplikasi langsung terbuka di browser.
-Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 23 test lulus"**.
+Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 30 test lulus"**.
 Selama `js/backend/config.js` masih kosong, aplikasi berjalan dalam **mode offline** (data hanya di browser). Cara menghubungkan ke Supabase ada di bagian berikutnya.
 
 ## Database (Supabase)
 
 1. Daftar di [supabase.com](https://supabase.com), lalu **New project** (region Singapore). Satu project untuk satu tim sudah cukup.
 2. Buka **Authentication → Sign In / Providers → Email**. Pastikan Email aktif. Untuk demo di kelas, matikan **Confirm email** supaya akun bisa langsung dipakai tanpa membuka email konfirmasi.
-3. Buka **Project Settings → API** (atau tombol **Connect**). Salin **Project URL** dan kunci **anon / publishable** ke `js/backend/config.js`.
-4. Buka `index.html`. Layar **Masuk / Daftar** harus muncul (artinya sudah terhubung ke server).
+3. Buka **SQL Editor → New query**, tempel isi `supabase/schema-lengkap.sql`, lalu **Run**. Project lama yang sudah menjalankan file sebelumnya cukup menjalankan file yang belum (sampai `004`).
+4. Buka **Project Settings → API** (atau tombol **Connect**). Salin **Project URL** dan kunci **anon / publishable** ke `js/backend/config.js`.
+5. Buka `index.html`. Layar **Masuk / Daftar** harus muncul (artinya sudah terhubung ke server).
+
+**Tabel di database:**
+
+| Tabel | Isi |
+|---|---|
+| `profiles` | profil, budget bulanan, pengaturan notifikasi |
+| `food_logs` | catatan makan |
+| `stock_status` | bahan yang ditandai kosong |
+| `custom_prices` | harga yang diubah pengguna |
+| `reminders` | jadwal pengingat |
+
+Semua tabel memakai **Row Level Security**: setiap akun hanya bisa membaca, menambah, mengubah, dan menghapus baris miliknya sendiri. Tamu tanpa login tidak bisa membaca apa pun.
 
 > **Keamanan:** kunci **anon / publishable** memang dibuat untuk dipakai di frontend dan aman di-commit, karena data dilindungi Row Level Security. Kunci **service_role / secret** **jangan pernah** dimasukkan ke kode atau di-push ke GitHub.
 
@@ -57,7 +70,7 @@ Aplikasi memakai **layered architecture** di dalam browser. Setiap lapisan hanya
 3. **Logika**: `js/logic/`. Murni perhitungan, tidak menyentuh HTML maupun penyimpanan, jadi bisa diuji di `test.html`.
 4. **Data**: `js/data/foods.js` dan `js/core/state.js` (satu-satunya yang membaca/menulis localStorage), ditambah `js/backend/` untuk Supabase.
 
-Mulai tahap 09, lapisan data juga berkomunikasi dengan server Supabase (**client-server**). Fitur tidak pernah memanggil Supabase langsung.
+Mulai tahap 09, lapisan data juga berkomunikasi dengan server Supabase (**client-server**). Fitur tidak pernah memanggil Supabase langsung: `js/backend/sync.js` mendengarkan setiap perubahan data dan mengirimkannya ke tabel yang sesuai.
 
 ## Struktur file
 
@@ -67,8 +80,15 @@ nutritrack/
 │   └── style.css
 ├── js/
 │   ├── backend/
+│   │   ├── tables/
+│   │   │   ├── food-logs.js
+│   │   │   ├── profiles.js
+│   │   │   ├── reminders.js
+│   │   │   └── stock-prices.js
 │   │   ├── client.js
-│   │   └── config.js
+│   │   ├── config.js
+│   │   ├── mapping.js
+│   │   └── sync.js
 │   ├── core/
 │   │   ├── app.js
 │   │   ├── helpers.js
@@ -93,6 +113,12 @@ nutritrack/
 │   │   └── summary.js
 │   └── utils/
 │       └── format.js
+├── supabase/
+│   ├── 001_profiles.sql
+│   ├── 002_food_logs.sql
+│   ├── 003_stock_prices_budget.sql
+│   ├── 004_reminders.sql
+│   └── schema-lengkap.sql
 ├── README.md
 ├── index.html
 └── test.html

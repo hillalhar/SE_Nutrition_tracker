@@ -86,10 +86,18 @@ const ui = {
 
 // Satu-satunya cara fitur mengubah data: simpan, kabari modul lain, lalu gambar ulang
 function setState(key, value) {
+  const prev = state[key]
   state[key] = value
   save(KEYS[key], value)
+  AppEvents.emit('state-changed', { key, prev, value })
   render()
   App.runTicks()
+}
+
+// Mengganti data dengan data dari server tanpa memicu sinkronisasi ulang
+function replaceState(key, value) {
+  state[key] = value
+  save(KEYS[key], value)
 }
 
 function defaultMeal() {
