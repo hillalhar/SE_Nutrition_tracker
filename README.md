@@ -21,17 +21,17 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 | 11 | Profil ke database | Anggota 1 | ✅ Selesai |
 | 12 | Catatan makan ke database | Anggota 2 | ✅ Selesai |
 | 13 | Stok, harga & budget ke database | Anggota 3 | ✅ Selesai |
-| 14 | Pengingat ke database | Anggota 4 | 🆕 Tahap ini |
-| 15 | Rilis pertama | Anggota 5 | ⏳ Belum |
+| 14 | Pengingat ke database | Anggota 4 | ✅ Selesai |
+| 15 | Rilis pertama | Anggota 5 | 🆕 Tahap ini |
 | 16 | Tambah bahan sendiri | Anggota 1 | ⏳ Belum |
 | 17 | Daftar acuan TKPI & saran typo | Anggota 2 | ⏳ Belum |
 | 18 | Cadangan USDA & kamus alias | Anggota 3 | ⏳ Belum |
 
-## Yang baru di tahap 14
+## Yang baru di tahap 15
 
-- Tabel `reminders` dan kolom `profiles.notify_settings`.
-- Data yang gagal terkirim dikirim ulang otomatis saat internet kembali.
-- Semua data sudah ada di database: masuk dari HP atau laptop lain, datanya sama.
+- Tombol "Hapus semua data" juga menghapus data di database (hak pengguna atas datanya).
+- `supabase/schema-lengkap.sql`: semua tabel dalam satu file untuk setup baru.
+- README lengkap, unit test lengkap, siap di-hosting di GitHub Pages.
 
 ## Cara menjalankan
 
@@ -43,7 +43,7 @@ Selama `js/backend/config.js` masih kosong, aplikasi berjalan dalam **mode offli
 
 1. Daftar di [supabase.com](https://supabase.com), lalu **New project** (region Singapore). Satu project untuk satu tim sudah cukup.
 2. Buka **Authentication → Sign In / Providers → Email**. Pastikan Email aktif. Untuk demo di kelas, matikan **Confirm email** supaya akun bisa langsung dipakai tanpa membuka email konfirmasi.
-3. Buka **SQL Editor → New query**, lalu jalankan file berikut **berurutan** (tempel isi file → **Run**): `supabase/001_profiles.sql`, `supabase/002_food_logs.sql`, `supabase/003_stock_prices_budget.sql`, `supabase/004_reminders.sql`. Semua file aman dijalankan ulang.
+3. Buka **SQL Editor → New query**, tempel isi `supabase/schema-lengkap.sql`, lalu **Run**. Project lama yang sudah menjalankan file sebelumnya cukup menjalankan file yang belum (sampai `004`).
 4. Buka **Project Settings → API** (atau tombol **Connect**). Salin **Project URL** dan kunci **anon / publishable** ke `js/backend/config.js`.
 5. Buka `index.html`. Layar **Masuk / Daftar** harus muncul (artinya sudah terhubung ke server).
 
@@ -117,7 +117,8 @@ nutritrack/
 │   ├── 001_profiles.sql
 │   ├── 002_food_logs.sql
 │   ├── 003_stock_prices_budget.sql
-│   └── 004_reminders.sql
+│   ├── 004_reminders.sql
+│   └── schema-lengkap.sql
 ├── README.md
 ├── index.html
 └── test.html

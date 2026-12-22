@@ -141,6 +141,12 @@ const Sync = (() => {
     return queue
   }
 
+  // ---------- Hapus semua data di akun (tombol "Hapus semua data") ----------
+  async function deleteRemoteData() {
+    const c = ctx()
+    for (const t of [...tables].reverse()) await t.wipe(c)
+  }
+
   AppEvents.listen('auth-changed', (user) => {
     started = false
     if (user) start()
@@ -163,6 +169,7 @@ const Sync = (() => {
       return loading
     },
     retry,
+    deleteRemoteData,
     // dipakai file di js/backend/tables/
     check,
     saveProfileFields,

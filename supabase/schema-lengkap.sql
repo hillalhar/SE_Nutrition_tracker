@@ -1,0 +1,193 @@
+-- NutriTrack: skema database lengkap (gabungan file 001–004)
+-- Untuk project Supabase baru: SQL Editor → New query → tempel file ini → Run. Aman dijalankan ulang.
+
+-- ===================== 001_profiles.sql =====================
+-- NutriTrack tahap 11: tabel profil pengguna
+-- Jalankan di Supabase: SQL Editor → New query → tempel isi file ini → Run.
+-- Aman dijalankan ulang.
+
+create table if not exists public.profiles (
+  user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  name text check (char_length(name) <= 40),
+  sex text check (sex in ('male', 'female')),
+  age int check (age between 15 and 80),
+  weight numeric check (weight between 30 and 250),
+  height numeric check (height between 120 and 230),
+  activity text check (activity in ('sedentary', 'light', 'moderate', 'active', 'very-active')),
+  goal text check (goal in ('bulking', 'cutting', 'diet', 'maintenance')),
+  -- Tabel mana saja yang sudah pernah diisi dari akun ini (dipakai js/backend/sync.js)
+  initialized_tables text[] not null default '{}',
+  updated_at timestamptz not null default now()
+);
+
+-- Row Level Security: setiap pengguna hanya bisa melihat dan mengubah datanya sendiri
+alter table public.profiles enable row level security;
+
+drop policy if exists "profiles: lihat milik sendiri" on public.profiles;
+create policy "profiles: lihat milik sendiri" on public.profiles
+  for select to authenticated using ((select auth.uid()) = user_id);
+
+drop policy if exists "profiles: tambah milik sendiri" on public.profiles;
+create policy "profiles: tambah milik sendiri" on public.profiles
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+
+drop policy if exists "profiles: ubah milik sendiri" on public.profiles;
+create policy "profiles: ubah milik sendiri" on public.profiles
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+drop policy if exists "profiles: hapus milik sendiri" on public.profiles;
+create policy "profiles: hapus milik sendiri" on public.profiles
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Hanya pengguna yang sudah login (role authenticated) yang boleh mengakses; tamu (anon) tidak
+revoke all on public.profiles from anon;
+grant select, insert, update, delete on public.profiles to authenticated;
+
+-- ===================== 002_food_logs.sql =====================
+-- NutriTrack tahap 12: tabel catatan makan
+-- Jalankan setelah 001_profiles.sql. Aman dijalankan ulang.
+
+create table if not exists public.food_logs (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  id text not null,                         -- id entri dari aplikasi
+  log_date date not null,                   -- tanggal catatan (YYYY-MM-DD)
+  food_id text not null,                    -- id bahan di js/data/foods.js
+  grams numeric not null check (grams > 0 and grams <= 5000),
+  meal text not null check (meal in ('Sarapan', 'Makan siang', 'Makan malam', 'Camilan')),
+  logged_at timestamptz,                    -- kapan dicatat
+  primary key (user_id, id)
+);
+
+create index if not exists food_logs_user_date on public.food_logs (user_id, log_date);
+
+-- Row Level Security: setiap pengguna hanya bisa melihat dan mengubah datanya sendiri
+alter table public.food_logs enable row level security;
+
+drop policy if exists "food_logs: lihat milik sendiri" on public.food_logs;
+create policy "food_logs: lihat milik sendiri" on public.food_logs
+  for select to authenticated using ((select auth.uid()) = user_id);
+
+drop policy if exists "food_logs: tambah milik sendiri" on public.food_logs;
+create policy "food_logs: tambah milik sendiri" on public.food_logs
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+
+drop policy if exists "food_logs: ubah milik sendiri" on public.food_logs;
+create policy "food_logs: ubah milik sendiri" on public.food_logs
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+drop policy if exists "food_logs: hapus milik sendiri" on public.food_logs;
+create policy "food_logs: hapus milik sendiri" on public.food_logs
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Hanya pengguna yang sudah login (role authenticated) yang boleh mengakses; tamu (anon) tidak
+revoke all on public.food_logs from anon;
+grant select, insert, update, delete on public.food_logs to authenticated;
+
+-- ===================== 003_stock_prices_budget.sql =====================
+-- NutriTrack tahap 13: stok bahan, harga, dan budget bulanan
+-- Jalankan setelah 002_food_logs.sql. Aman dijalankan ulang.
+
+-- Bahan yang statusnya diubah pengguna (biasanya yang ditandai kosong)
+create table if not exists public.stock_status (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  food_id text not null,
+  available boolean not null,
+  primary key (user_id, food_id)
+);
+
+-- Harga bahan yang diubah pengguna, per 100 g
+create table if not exists public.custom_prices (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  food_id text not null,
+  price_per_100g int not null check (price_per_100g between 1 and 1000000),
+  primary key (user_id, food_id)
+);
+
+-- Budget makan per bulan disimpan di baris profil
+alter table public.profiles add column if not exists monthly_budget int check (monthly_budget >= 50000);
+
+-- Row Level Security: setiap pengguna hanya bisa melihat dan mengubah datanya sendiri
+alter table public.stock_status enable row level security;
+
+drop policy if exists "stock_status: lihat milik sendiri" on public.stock_status;
+create policy "stock_status: lihat milik sendiri" on public.stock_status
+  for select to authenticated using ((select auth.uid()) = user_id);
+
+drop policy if exists "stock_status: tambah milik sendiri" on public.stock_status;
+create policy "stock_status: tambah milik sendiri" on public.stock_status
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+
+drop policy if exists "stock_status: ubah milik sendiri" on public.stock_status;
+create policy "stock_status: ubah milik sendiri" on public.stock_status
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+drop policy if exists "stock_status: hapus milik sendiri" on public.stock_status;
+create policy "stock_status: hapus milik sendiri" on public.stock_status
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Hanya pengguna yang sudah login (role authenticated) yang boleh mengakses; tamu (anon) tidak
+revoke all on public.stock_status from anon;
+grant select, insert, update, delete on public.stock_status to authenticated;
+
+-- Row Level Security: setiap pengguna hanya bisa melihat dan mengubah datanya sendiri
+alter table public.custom_prices enable row level security;
+
+drop policy if exists "custom_prices: lihat milik sendiri" on public.custom_prices;
+create policy "custom_prices: lihat milik sendiri" on public.custom_prices
+  for select to authenticated using ((select auth.uid()) = user_id);
+
+drop policy if exists "custom_prices: tambah milik sendiri" on public.custom_prices;
+create policy "custom_prices: tambah milik sendiri" on public.custom_prices
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+
+drop policy if exists "custom_prices: ubah milik sendiri" on public.custom_prices;
+create policy "custom_prices: ubah milik sendiri" on public.custom_prices
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+drop policy if exists "custom_prices: hapus milik sendiri" on public.custom_prices;
+create policy "custom_prices: hapus milik sendiri" on public.custom_prices
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Hanya pengguna yang sudah login (role authenticated) yang boleh mengakses; tamu (anon) tidak
+revoke all on public.custom_prices from anon;
+grant select, insert, update, delete on public.custom_prices to authenticated;
+
+-- ===================== 004_reminders.sql =====================
+-- NutriTrack tahap 14: pengingat makan dan pengaturan notifikasi
+-- Jalankan setelah 003_stock_prices_budget.sql. Aman dijalankan ulang.
+
+create table if not exists public.reminders (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  id text not null,
+  label text not null check (char_length(label) between 1 and 40),
+  time text not null check (time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),   -- format HH:MM
+  enabled boolean not null default true,
+  position int not null default 0,          -- urutan tampil
+  primary key (user_id, id)
+);
+
+-- Pengaturan notifikasi (target tercapai, ringkasan harian) disimpan di baris profil
+alter table public.profiles add column if not exists notify_settings jsonb;
+
+-- Row Level Security: setiap pengguna hanya bisa melihat dan mengubah datanya sendiri
+alter table public.reminders enable row level security;
+
+drop policy if exists "reminders: lihat milik sendiri" on public.reminders;
+create policy "reminders: lihat milik sendiri" on public.reminders
+  for select to authenticated using ((select auth.uid()) = user_id);
+
+drop policy if exists "reminders: tambah milik sendiri" on public.reminders;
+create policy "reminders: tambah milik sendiri" on public.reminders
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+
+drop policy if exists "reminders: ubah milik sendiri" on public.reminders;
+create policy "reminders: ubah milik sendiri" on public.reminders
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+drop policy if exists "reminders: hapus milik sendiri" on public.reminders;
+create policy "reminders: hapus milik sendiri" on public.reminders
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Hanya pengguna yang sudah login (role authenticated) yang boleh mengakses; tamu (anon) tidak
+revoke all on public.reminders from anon;
+grant select, insert, update, delete on public.reminders to authenticated;

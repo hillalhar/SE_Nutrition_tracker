@@ -98,8 +98,19 @@ function viewSetup() {
   </div>`
 }
 
-function resetAll() {
-  if (!window.confirm('Hapus semua data (profil, catatan makan, stok, pengingat)?')) return
+// Hak pengguna untuk menghapus datanya: data di browser dan (kalau masuk akun) di database ikut dihapus
+async function resetAll() {
+  const where = Backend.user ? 'di perangkat ini dan di akunmu. Setelah itu kamu keluar dari akun' : 'di perangkat ini'
+  if (!window.confirm(`Hapus semua data NutriTrack (profil, catatan makan, stok, pengingat) ${where}?`)) return
+  if (Backend.user) {
+    try {
+      await Sync.deleteRemoteData()
+      await Backend.signOut()
+    } catch (err) {
+      pushToast('Gagal menghapus data di server', err.message || 'Coba lagi saat koneksi stabil.')
+      return
+    }
+  }
   clearLocalData()
   window.location.reload()
 }
