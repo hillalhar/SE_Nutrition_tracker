@@ -14,6 +14,7 @@ const KEYS = {
   budget: 'nt_budget',
   reminders: 'nt_reminders',
   notify: 'nt_notify_settings',
+  customFoods: 'nt_custom_foods',
 }
 
 const DEFAULT_REMINDERS = [
@@ -31,7 +32,7 @@ const BASE_PRICE = Object.fromEntries(FOODS.map((f) => [f.id, f.price]))
 
 // Harga awal sebuah bahan (bahan tambahan pengguna memakai harga yang diisi saat menambahkannya)
 function basePriceOf(id) {
-  return BASE_PRICE[id]
+  return BASE_PRICE[id] ?? (state.customFoods.find((f) => f.id === id) || {}).price
 }
 
 function load(key, fallback) {
@@ -69,6 +70,7 @@ const state = {
   budget: load(KEYS.budget, 500000),
   reminders: load(KEYS.reminders, DEFAULT_REMINDERS),
   notify: load(KEYS.notify, DEFAULT_NOTIFY),
+  customFoods: load(KEYS.customFoods, []),
 }
 
 // State tampilan (tidak disimpan)
@@ -110,7 +112,8 @@ function defaultMeal() {
 
 // Database bahan digabung dengan stok & harga yang diubah user
 function getFoods() {
-  return FOODS.map((f) => ({ ...f, price: state.prices[f.id] ?? f.price, available: state.stock[f.id] !== false }))
+  // Bahan bawaan + bahan tambahan milik pengguna ini
+  return [...FOODS, ...state.customFoods].map((f) => ({ ...f, price: state.prices[f.id] ?? f.price, available: state.stock[f.id] !== false }))
 }
 
 // Data yang dibutuhkan semua halaman, dihitung sekali setiap render

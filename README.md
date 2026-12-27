@@ -22,28 +22,29 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 | 12 | Catatan makan ke database | Anggota 2 | ✅ Selesai |
 | 13 | Stok, harga & budget ke database | Anggota 3 | ✅ Selesai |
 | 14 | Pengingat ke database | Anggota 4 | ✅ Selesai |
-| 15 | Rilis pertama | Anggota 5 | 🆕 Tahap ini |
-| 16 | Tambah bahan sendiri | Anggota 1 | ⏳ Belum |
+| 15 | Rilis pertama | Anggota 5 | ✅ Selesai |
+| 16 | Tambah bahan sendiri | Anggota 1 | 🆕 Tahap ini |
 | 17 | Daftar acuan TKPI & saran typo | Anggota 2 | ⏳ Belum |
 | 18 | Cadangan USDA & kamus alias | Anggota 3 | ⏳ Belum |
 
-## Yang baru di tahap 15
+## Yang baru di tahap 16
 
-- Tombol "Hapus semua data" juga menghapus data di database (hak pengguna atas datanya).
-- `supabase/schema-lengkap.sql`: semua tabel dalam satu file untuk setup baru.
-- README lengkap, unit test lengkap, siap di-hosting di GitHub Pages.
+- Pengguna bisa menambah bahan yang belum ada di daftar, misalnya bahan khas daerahnya (menu Stok & harga → Bahan tambahanmu).
+- Nama dirapikan (huruf kecil, spasi tunggal) lalu dicek: nama yang sudah ada ditolak. Nilai gizi dicek supaya masuk akal (`js/logic/custom-food.js`).
+- Tabel `custom_foods`: satu tabel untuk semua akun dengan primary key gabungan (user_id, id) dan Row Level Security, jadi setiap akun hanya melihat bahannya sendiri.
+- Di Catat makan, pencarian yang tidak ketemu menawarkan "Tambah sebagai bahan baru".
 
 ## Cara menjalankan
 
 Tidak perlu install apa pun. **Double-click `index.html`**, aplikasi langsung terbuka di browser.
-Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 30 test lulus"**.
+Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 35 test lulus"**.
 Selama `js/backend/config.js` masih kosong, aplikasi berjalan dalam **mode offline** (data hanya di browser). Cara menghubungkan ke Supabase ada di bagian berikutnya.
 
 ## Database (Supabase)
 
 1. Daftar di [supabase.com](https://supabase.com), lalu **New project** (region Singapore). Satu project untuk satu tim sudah cukup.
 2. Buka **Authentication → Sign In / Providers → Email**. Pastikan Email aktif. Untuk demo di kelas, matikan **Confirm email** supaya akun bisa langsung dipakai tanpa membuka email konfirmasi.
-3. Buka **SQL Editor → New query**, tempel isi `supabase/schema-lengkap.sql`, lalu **Run**. Project lama yang sudah menjalankan file sebelumnya cukup menjalankan file yang belum (sampai `004`).
+3. Buka **SQL Editor → New query**, tempel isi `supabase/schema-lengkap.sql`, lalu **Run**. Project lama yang sudah menjalankan file sebelumnya cukup menjalankan file yang belum (sampai `005`).
 4. Buka **Project Settings → API** (atau tombol **Connect**). Salin **Project URL** dan kunci **anon / publishable** ke `js/backend/config.js`.
 5. Buka `index.html`. Layar **Masuk / Daftar** harus muncul (artinya sudah terhubung ke server).
 
@@ -56,6 +57,7 @@ Selama `js/backend/config.js` masih kosong, aplikasi berjalan dalam **mode offli
 | `stock_status` | bahan yang ditandai kosong |
 | `custom_prices` | harga yang diubah pengguna |
 | `reminders` | jadwal pengingat |
+| `custom_foods` | bahan tambahan buatan pengguna (primary key gabungan user_id + id) |
 
 Semua tabel memakai **Row Level Security**: setiap akun hanya bisa membaca, menambah, mengubah, dan menghapus baris miliknya sendiri. Tamu tanpa login tidak bisa membaca apa pun.
 
@@ -81,6 +83,7 @@ nutritrack/
 ├── js/
 │   ├── backend/
 │   │   ├── tables/
+│   │   │   ├── custom-foods.js
 │   │   │   ├── food-logs.js
 │   │   │   ├── profiles.js
 │   │   │   ├── reminders.js
@@ -99,6 +102,7 @@ nutritrack/
 │   ├── features/
 │   │   ├── account.js
 │   │   ├── budget.js
+│   │   ├── custom-foods.js
 │   │   ├── dashboard.js
 │   │   ├── foodlog.js
 │   │   ├── profile.js
@@ -106,6 +110,7 @@ nutritrack/
 │   │   ├── stock.js
 │   │   └── summary.js
 │   ├── logic/
+│   │   ├── custom-food.js
 │   │   ├── notify.js
 │   │   ├── nutrition.js
 │   │   ├── planner.js
@@ -118,6 +123,7 @@ nutritrack/
 │   ├── 002_food_logs.sql
 │   ├── 003_stock_prices_budget.sql
 │   ├── 004_reminders.sql
+│   ├── 005_custom_foods.sql
 │   └── schema-lengkap.sql
 ├── README.md
 ├── index.html

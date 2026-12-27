@@ -83,3 +83,36 @@ function rowsToReminders(rows) {
     .sort((a, b) => a.position - b.position)
     .map((r) => ({ id: r.id, label: r.label, time: r.time, enabled: r.enabled }))
 }
+
+// ---------- Bahan tambahan (tabel custom_foods) ----------
+function customFoodsToRows(foods) {
+  return (foods || []).map((f) => ({
+    id: f.id,
+    name: f.name,
+    category: f.category,
+    kcal: f.kcal,
+    protein: f.protein,
+    carbs: f.carbs,
+    fat: f.fat,
+    price_per_100g: f.price,
+    portion_unit: f.portion.unit,
+    portion_grams: f.portion.grams,
+  }))
+}
+
+function rowsToCustomFoods(rows) {
+  return (rows || []).map((r) => ({
+    id: r.id,
+    name: r.name,
+    category: r.category,
+    kcal: Number(r.kcal),
+    protein: Number(r.protein),
+    carbs: Number(r.carbs),
+    fat: Number(r.fat),
+    price: Number(r.price_per_100g),
+    unit: 'g',
+    group: r.id,
+    portion: { grams: Number(r.portion_grams), unit: r.portion_unit },
+    custom: true,
+  }))
+}

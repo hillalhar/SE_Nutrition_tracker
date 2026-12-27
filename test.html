@@ -34,6 +34,7 @@
     <script src="js/logic/planner.js"></script>
     <script src="js/logic/summary.js"></script>
     <script src="js/logic/notify.js"></script>
+    <script src="js/logic/custom-food.js"></script>
     <script src="js/backend/mapping.js"></script>
     <script>
       // ---------- Mini test runner ----------
@@ -242,6 +243,35 @@
           const list = [{ id: 'r2', label: 'Makan siang', time: '12:00', enabled: true }, { id: 'r1', label: 'Sarapan', time: '07:00', enabled: false }]
           const rows = remindersToRows(list).reverse()
           expect(JSON.stringify(rowsToReminders(rows))).toBe(JSON.stringify(list))
+        })
+      })
+
+      describe('Bahan tambahan pengguna', () => {
+        const ubi = { name: '  Ubi   Jalar Ungu ', category: 'karbohidrat', kcal: '123', protein: '1,8', carbs: '27.9', fat: '0.7', price: '1500', portionUnit: 'Potong', portionGrams: '100' }
+        it('nama dirapikan: huruf kecil & spasi tunggal untuk dibandingkan', () => {
+          expect(normalizeName('  Ubi   Jalar Ungu ')).toBe('ubi jalar ungu')
+          expect(cleanName('  Ubi   Jalar Ungu ')).toBe('Ubi Jalar Ungu')
+        })
+        it('nama yang sudah ada ditolak, baik bahan bawaan maupun bahan sendiri', () => {
+          expect(validateCustomFood({ ...ubi, name: ' TEMPE ' }, FOODS).name).toContain('sudah ada')
+          const mine = [...FOODS, makeCustomFood(ubi, 'custom-1')]
+          expect(validateCustomFood(ubi, mine).name).toContain('sudah ada')
+          expect(Object.keys(validateCustomFood(ubi, FOODS))).toHaveLength(0)
+        })
+        it('angka di luar batas wajar ditolak', () => {
+          expect(validateCustomFood({ ...ubi, kcal: '1200' }, FOODS).kcal).toContain('antara')
+          expect(validateCustomFood({ ...ubi, price: '0' }, FOODS).price).toContain('antara')
+          expect(validateCustomFood({ ...ubi, protein: '60', carbs: '50', kcal: '450' }, FOODS).fat).toContain('tidak boleh lebih dari 100')
+        })
+        it('kalori yang tidak cocok dengan makronya ditolak', () => {
+          expect(validateCustomFood({ ...ubi, kcal: '500' }, FOODS).kcal).toContain('tidak cocok')
+        })
+        it('bahan tambahan tetap sama setelah dipetakan ke tabel custom_foods dan kembali', () => {
+          const food = makeCustomFood(ubi, 'custom-abc')
+          expect(food.name).toBe('Ubi Jalar Ungu')
+          expect(food.protein).toBe(1.8)
+          expect(food.portion.unit).toBe('potong')
+          expect(JSON.stringify(rowsToCustomFoods(customFoodsToRows([food])))).toBe(JSON.stringify([food]))
         })
       })
 
