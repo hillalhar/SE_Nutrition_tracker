@@ -112,7 +112,7 @@ function viewLog(ctx) {
               ${f.available ? '' : '<span class="status status-lebih">Kosong</span>'}
             </button>
           </li>`).join('')}
-        ${filtered.length ? '' : '<li class="empty">Tidak ada makanan dengan nama itu. Coba kata lain atau pilih kategori Semua.</li>'}
+        ${filtered.length ? '' : `<li class="empty">Tidak ada makanan dengan nama itu.${q ? ` <button class="link" data-action="cf-open" data-name="${esc(L.query.trim())}">Tambah "${esc(L.query.trim())}" sebagai bahan baru</button>` : ' Coba pilih kategori Semua.'}</li>`}
       </ul>
     </section>
 
