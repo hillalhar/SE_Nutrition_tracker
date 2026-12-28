@@ -33,6 +33,7 @@ function viewStock(ctx) {
               <li class="stock-row${f.available ? '' : ' is-empty'}">
                 <div class="stock-main">
                   <span class="stock-name">${f.name}</span>
+                  ${f.custom ? '<span class="badge-custom">Bahan tambahan</span>' : ''}
                   ${f.available ? '' : `<span class="stock-subs">Ganti dengan: ${subs.length ? subs.map((s) => s.food.name).join(', ') : 'belum ada alternatif tersedia'}</span>`}
                 </div>
                 <label class="price-field">
@@ -52,6 +53,7 @@ function viewStock(ctx) {
 
   return `
   <div class="stack">
+    ${AppSlots.render('stock-top')}
     <section class="panel">
       <div class="panel-head">
         <h2>Stok dan harga bahan</h2>

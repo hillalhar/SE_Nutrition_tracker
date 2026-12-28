@@ -43,6 +43,7 @@ const Sync = (() => {
     if (err && err.code === '42P01') return 'Tabel belum dibuat di Supabase. Jalankan file SQL di folder supabase/.'
     if (err && err.code === 'PGRST204') return 'Kolom belum ada di database. Jalankan file SQL terbaru di folder supabase/.'
     if (err && err.code === '42501') return 'Ditolak aturan keamanan database (RLS). Pastikan sudah masuk akun.'
+    if (err && err.code === '23505') return 'Ditolak database karena datanya kembar (misalnya nama bahan yang sama). Muat ulang halaman.'
     if (/Failed to fetch|NetworkError|network/i.test(msg)) return 'Tidak ada koneksi internet. Perubahan tersimpan di perangkat ini.'
     return msg
   }
@@ -141,6 +142,12 @@ const Sync = (() => {
     return queue
   }
 
+  // ---------- Hapus semua data di akun (tombol "Hapus semua data") ----------
+  async function deleteRemoteData() {
+    const c = ctx()
+    for (const t of [...tables].reverse()) await t.wipe(c)
+  }
+
   AppEvents.listen('auth-changed', (user) => {
     started = false
     if (user) start()
@@ -163,6 +170,7 @@ const Sync = (() => {
       return loading
     },
     retry,
+    deleteRemoteData,
     // dipakai file di js/backend/tables/
     check,
     saveProfileFields,

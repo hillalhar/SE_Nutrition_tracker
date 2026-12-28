@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impor TKPI ke Supabase</title>
+<style>
+  :root { --ink: #16241d; --muted: #55635a; --line: #d3ddcf; --bg: #f4f6ef; --green: #2f7a4d; --red: #b3261e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 32px 16px 64px; display: grid; gap: 16px; }
+  h1 { margin: 0; font-size: 26px; }
+  p { margin: 0; color: var(--muted); }
+  code { background: #e6ece2; padding: 1px 5px; border-radius: 4px; }
+  textarea { width: 100%; min-height: 200px; font: 13px/1.4 ui-monospace, monospace; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  button { font: inherit; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--green); background: var(--green); color: #fff; cursor: pointer; }
+  button.ghost { background: #fff; color: var(--green); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #status { font-weight: 600; }
+  #status.bad { color: var(--red); }
+  #errors { color: var(--red); margin: 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Impor data TKPI ke tabel food_reference</h1>
+  <p>Alat bantu untuk anggota tim, <b>tidak ikut dipakai aplikasi</b>. Tempel data TKPI dalam format CSV (bisa disalin dari Excel/Google Sheets, pemisah koma atau titik koma), lalu salin SQL hasilnya ke <b>Supabase → SQL Editor → Run</b>. Aman dijalankan ulang: bahan dengan kode yang sama akan diperbarui, bukan diduplikat.</p>
+  <p>Kolom baris pertama (urutan bebas): <code>kode</code>, <code>nama</code>, <code>kategori</code>, <code>energi</code>, <code>protein</code>, <code>karbohidrat</code>, <code>lemak</code>, dan opsional <code>nama_en</code>, <code>alias</code> (beberapa alias dipisah <code>|</code>). Nilai gizi per 100 g. Kategori: karbohidrat, protein-hewani, protein-nabati, sayur, buah, susu, lemak.</p>
+  <textarea id="csv" spellcheck="false" aria-label="Data CSV">kode,nama,kategori,energi,protein,karbohidrat,lemak,nama_en,alias
+AR001,Contoh ubi,karbohidrat,120,1.5,28,0.3,Example tuber,ubi contoh|ubi tes</textarea>
+  <div class="row">
+    <button id="convert">Ubah jadi SQL</button>
+    <button id="copy" class="ghost">Salin SQL</button>
+    <span id="status" role="status"></span>
+  </div>
+  <ul id="errors"></ul>
+  <textarea id="sql" readonly spellcheck="false" aria-label="Hasil SQL"></textarea>
+</main>
+<script>
+'use strict'
+const CATEGORIES = ['karbohidrat', 'protein-hewani', 'protein-nabati', 'sayur', 'buah', 'susu', 'lemak']
+const REQUIRED = ['kode', 'nama', 'kategori', 'energi', 'protein', 'karbohidrat', 'lemak']
+
+function splitLine(line, sep) {
+  const out = []
+  let cur = ''
+  let quoted = false
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]
+    if (ch === '"') {
+      if (quoted && line[i + 1] === '"') { cur += '"'; i++ } else quoted = !quoted
+    } else if (ch === sep && !quoted) { out.push(cur.trim()); cur = '' } else cur += ch
+  }
+  out.push(cur.trim())
+  return out
+}
+
+const sqlText = (v) => (v === null || v === '' ? 'null' : `'${String(v).replace(/'/g, "''")}'`)
+const num = (v) => Number(String(v).replace(',', '.'))
+
+function convert(text) {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim())
+  if (lines.length < 2) return { errors: ['Minimal ada baris judul kolom dan satu baris data.'], rows: [] }
+  const sep = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ';' : ','
+  const head = splitLine(lines[0], sep).map((h) => h.toLowerCase())
+  const missing = REQUIRED.filter((c) => !head.includes(c))
+  if (missing.length) return { errors: [`Kolom belum ada: ${missing.join(', ')}`], rows: [] }
+  const errors = []
+  const rows = []
+  const seen = new Set()
+  lines.slice(1).forEach((line, i) => {
+    const cells = splitLine(line, sep)
+    const get = (c) => (head.includes(c) ? cells[head.indexOf(c)] ?? '' : '')
+    const r = {
+      kode: get('kode'), nama: get('nama'), kategori: get('kategori').toLowerCase(), nama_en: get('nama_en'),
+      alias: get('alias').split('|').map((a) => a.trim().toLowerCase()).filter(Boolean),
+      energi: num(get('energi')), protein: num(get('protein')), karbohidrat: num(get('karbohidrat')), lemak: num(get('lemak')),
+    }
+    const where = `Baris ${i + 2} (${r.nama || 'tanpa nama'})`
+    if (!r.kode || !r.nama) return errors.push(`${where}: kode dan nama wajib diisi.`)
+    if (seen.has(r.kode)) return errors.push(`${where}: kode ${r.kode} muncul dua kali.`)
+    if (!CATEGORIES.includes(r.kategori)) return errors.push(`${where}: kategori "${r.kategori}" tidak dikenal.`)
+    if (!(r.energi >= 0 && r.energi <= 900)) return errors.push(`${where}: energi harus 0–900.`)
+    for (const k of ['protein', 'karbohidrat', 'lemak']) if (!(r[k] >= 0 && r[k] <= 100)) return errors.push(`${where}: ${k} harus 0–100.`)
+    seen.add(r.kode)
+    rows.push(r)
+  })
+  return { errors, rows }
+}
+
+function toSql(rows) {
+  const values = rows.map((r) => `  ('TKPI', ${sqlText(r.kode)}, ${sqlText(r.nama)}, ${sqlText(r.nama_en)}, ${r.alias.length ? `array[${r.alias.map(sqlText).join(', ')}]` : `'{}'`}::text[], ${sqlText(r.kategori)}, ${r.energi}, ${r.protein}, ${r.karbohidrat}, ${r.lemak})`)
+  return `-- Impor TKPI (${rows.length} bahan), dibuat dengan tools/csv-ke-sql.html
+insert into public.food_reference (source, source_id, name_id, name_en, aliases, category, kcal, protein, carbs, fat)
+values
+${values.join(',\n')}
+on conflict (source, source_id) do update set
+  name_id = excluded.name_id, name_en = excluded.name_en, aliases = excluded.aliases, category = excluded.category,
+  kcal = excluded.kcal, protein = excluded.protein, carbs = excluded.carbs, fat = excluded.fat, updated_at = now();
+`
+}
+
+const $ = (id) => document.getElementById(id)
+$('convert').addEventListener('click', () => {
+  const { errors, rows } = convert($('csv').value)
+  $('errors').innerHTML = errors.map((e) => `<li>${e.replace(/</g, '&lt;')}</li>`).join('')
+  $('sql').value = rows.length ? toSql(rows) : ''
+  $('status').textContent = rows.length ? `${rows.length} bahan siap diimpor${errors.length ? `, ${errors.length} baris dilewati` : ''}.` : 'Tidak ada baris yang valid.'
+  $('status').className = rows.length ? '' : 'bad'
+})
+$('copy').addEventListener('click', async () => {
+  if (!$('sql').value) return
+  try { await navigator.clipboard.writeText($('sql').value); $('status').textContent = 'SQL disalin.' } catch { $('sql').select() }
+})
+</script>
+</body>
+</html>
