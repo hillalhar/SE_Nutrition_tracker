@@ -35,6 +35,8 @@
     <script src="js/logic/summary.js"></script>
     <script src="js/logic/notify.js"></script>
     <script src="js/logic/custom-food.js"></script>
+    <script src="js/logic/fuzzy.js"></script>
+    <script src="js/data/reference-contoh.js"></script>
     <script src="js/backend/mapping.js"></script>
     <script>
       // ---------- Mini test runner ----------
@@ -272,6 +274,28 @@
           expect(food.protein).toBe(1.8)
           expect(food.portion.unit).toBe('potong')
           expect(JSON.stringify(rowsToCustomFoods(customFoodsToRows([food])))).toBe(JSON.stringify([food]))
+        })
+      })
+
+      describe('Pencarian tahan typo', () => {
+        it('typo tetap mirip, nama yang beda jauh tidak', () => {
+          expect(trigramSimilarity('ubi jalr ungu', 'Ubi jalar ungu')).toBeGreaterThan(0.5)
+          expect(trigramSimilarity('ubi jalr ungu', 'Ikan bandeng')).toBeLessThan(0.1)
+        })
+        it('awalan kata yang diketik langsung cocok', () => {
+          expect(matchScore('ubi ung', 'Ubi jalar ungu')).toBeGreaterThanOrEqual(0.7)
+        })
+        it('nama lain (alias) ikut dicari, sumber resmi didahulukan dari USDA', () => {
+          expect(searchReference('ubi kayu', REFERENCE_SAMPLE)[0].row.name_id).toBe('Singkong')
+          const rows = [
+            { source: 'USDA', source_id: '1', name_id: 'Talas', aliases: [] },
+            { source: 'TKPI', source_id: '2', name_id: 'Talas', aliases: [] },
+          ]
+          expect(searchReference('talas', rows)[0].row.source).toBe('TKPI')
+        })
+        it('nama baru yang mirip bahan yang sudah ada diberi peringatan', () => {
+          expect(findSimilarFoods('Tempeh', FOODS)[0].food.id).toBe('tempe')
+          expect(findSimilarFoods('Sagu', FOODS)).toHaveLength(0)
         })
       })
 

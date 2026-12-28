@@ -97,6 +97,8 @@ function customFoodsToRows(foods) {
     price_per_100g: f.price,
     portion_unit: f.portion.unit,
     portion_grams: f.portion.grams,
+    source: f.source || null,
+    source_id: f.sourceId || null,
   }))
 }
 
@@ -114,5 +116,7 @@ function rowsToCustomFoods(rows) {
     group: r.id,
     portion: { grams: Number(r.portion_grams), unit: r.portion_unit },
     custom: true,
+    source: r.source || null,
+    sourceId: r.source_id || null,
   }))
 }

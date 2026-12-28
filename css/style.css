@@ -373,3 +373,22 @@ button.server-chip:disabled { cursor: default; opacity: 1; }
 .badge-custom { display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.5rem; border-radius: var(--r-pill); background: var(--daun-soft); color: var(--daun); font-size: 0.72rem; font-weight: 700; }
 .danger-text { color: var(--cabai); }
 @media (max-width: 720px) { .cf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- saran dari daftar acuan (tahap 17) ---------- */
+.warn { background: var(--kunyit-soft, #fbf0d2); border-left: 3px solid var(--kunyit); border-radius: var(--r-sm); padding: 0.6rem 0.8rem; font-size: 0.9rem; }
+.suggest, .usda { display: grid; gap: 0.4rem; }
+.usda .btn { justify-self: start; }
+.suggest ul, .usda ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.suggest-title { font-size: 0.85rem; color: var(--muted); }
+.suggest-item {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+  text-align: left; padding: 0.55rem 0.8rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); cursor: pointer;
+}
+.suggest-item:hover, .suggest-item:focus-visible { border-color: var(--daun); }
+.suggest-item small { color: var(--muted); }
+.suggest-meta { font-size: 0.8rem; color: var(--muted); }
+.badge-source { display: inline-block; padding: 0.1rem 0.55rem; border-radius: var(--r-pill); font-size: 0.75rem; font-weight: 700; background: var(--line); color: var(--muted); white-space: nowrap; }
+.badge-source.is-tkpi, .badge-source.is-usda { background: var(--daun-soft); color: var(--daun); }
+.badge-source.is-contoh { background: var(--kunyit-soft, #fbf0d2); color: #7a5300; }
+.verified-line small { color: var(--muted); }
+.small-note { font-size: 0.85rem; }

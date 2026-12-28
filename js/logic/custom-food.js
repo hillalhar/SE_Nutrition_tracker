@@ -90,5 +90,7 @@ function makeCustomFood(input, id = newCustomId()) {
     group: id,
     portion: { grams: Math.round(toAmount(input.portionGrams)), unit: cleanName(input.portionUnit).toLowerCase() },
     custom: true,
+    source: input.source || null,
+    sourceId: input.sourceId || null,
   }
 }

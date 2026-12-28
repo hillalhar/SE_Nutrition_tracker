@@ -2,6 +2,7 @@
  * NutriTrack: fitur bahan tambahan
  * Pengguna bisa menambah bahan yang belum ada di daftar (misalnya bahan khas daerahnya).
  * Bahan tambahan hanya terlihat di akun pemiliknya dan langsung bisa dipakai di semua menu.
+ * Saat mengetik nama, muncul saran dari daftar acuan (TKPI) yang tahan typo.
  */
 'use strict'
 
@@ -17,8 +18,29 @@ const emptyCustomForm = (name = '') => ({
   portionUnit: 'porsi',
   portionGrams: '100',
   tried: false, // true setelah tombol Simpan ditekan: semua pesan error ditampilkan
+  source: null,
+  sourceId: null,
 })
 ui.customForm = emptyCustomForm()
+
+const NUTRIENT_FIELDS = ['kcal', 'protein', 'carbs', 'fat']
+
+const SOURCE_LABEL = { TKPI: 'Terverifikasi · TKPI', USDA: 'Terverifikasi · USDA', CONTOH: 'Data contoh' }
+
+function sourceBadge(source) {
+  if (!source) return '<span class="badge-source">Diisi sendiri</span>'
+  return `<span class="badge-source is-${source.toLowerCase()}">${SOURCE_LABEL[source] || source}</span>`
+}
+
+function viewSuggestion(row) {
+  return `
+    <li>
+      <button type="button" class="suggest-item" data-action="cf-pick" data-source="${esc(row.source)}" data-source-id="${esc(String(row.source_id))}">
+        <span><b>${esc(row.name_id)}</b>${row.name_en && row.name_en !== row.name_id ? ` <small>${esc(row.name_en)}</small>` : ''}</span>
+        <span class="suggest-meta">${fmt(row.kcal)} kkal · ${fmt(row.protein, 1)} g protein · ${row.source}</span>
+      </button>
+    </li>`
+}
 
 function fieldError(F, errors, key) {
   const shown = F.tried || (key === 'name' && F.name.trim().length >= 2)
@@ -41,6 +63,8 @@ function viewCustomForm() {
   const F = ui.customForm
   const foods = getFoods()
   const errors = validateCustomFood(F, foods)
+  const similar = !errors.name ? findSimilarFoods(F.name, foods) : []
+  let suggestions = F.name.trim().length >= 3 && !F.source ? Reference.search(F.name) : []
   return `
   <form class="custom-form" data-submit="cf-save" novalidate>
     <label class="field">
@@ -48,6 +72,12 @@ function viewCustomForm() {
       <input value="${esc(F.name)}" maxlength="40" data-input="cf-field" data-field="name" data-focus="cf-name" placeholder="Contoh: Ubi jalar ungu">
       ${fieldError(F, errors, 'name')}
     </label>
+    ${similar.length ? `<p class="warn">Mirip dengan bahan yang sudah ada: <b>${similar.map((s) => esc(s.food.name)).join(', ')}</b>. Pastikan ini bukan bahan yang sama.</p>` : ''}
+    ${suggestions.length ? `
+      <div class="suggest">
+        <p class="suggest-title">${suggestions.every((s) => s.row.source === 'CONTOH') ? 'Dari daftar acuan (data contoh)' : 'Dari daftar acuan'}: pilih untuk mengisi nilai gizi otomatis</p>
+        <ul>${suggestions.map((s) => viewSuggestion(s.row)).join('')}</ul>
+      </div>` : ''}
     <label class="field">
       <span>Kategori</span>
       <select data-change="cf-field" data-field="category">
@@ -57,6 +87,7 @@ function viewCustomForm() {
       ${fieldError(F, errors, 'category')}
     </label>
     <p class="muted">Nilai gizi per 100 g bahan:</p>
+    <p class="verified-line">${sourceBadge(F.source)}${F.source ? ' <small>Nilai gizi diambil dari daftar acuan. Mengubah angkanya akan menghapus label ini.</small>' : ''}</p>
     <div class="cf-grid">
       ${numberField(F, errors, 'kcal', 'Kalori', 'kkal')}
       ${numberField(F, errors, 'protein', 'Protein', 'g')}
@@ -86,6 +117,7 @@ function viewCustomRow(f) {
         <span class="stock-name">${esc(f.name)}</span>
         <span class="stock-subs">${CATEGORIES[f.category]} · ${fmt(f.kcal)} kkal · ${fmt(f.protein, 1)} g protein · 1 ${esc(f.portion.unit)} = ${fmt(f.portion.grams)} g</span>
       </div>
+      ${sourceBadge(f.source)}
       <button class="link small danger-text" data-action="cf-delete" data-id="${f.id}">Hapus</button>
     </li>`
 }
@@ -136,6 +168,20 @@ function deleteCustomFood(id) {
   }
 }
 
+// Isi formulir dari daftar acuan (TKPI/contoh) atau hasil USDA
+function pickReference(source, sourceId) {
+  const row = Reference.find(source, sourceId)
+  if (!row) return
+  const F = ui.customForm
+  // Bahan USDA bernama bahasa Inggris: nama yang diketik pengguna dipertahankan
+  F.name = source === 'USDA' && F.name.trim().length >= 2 ? F.name.trim() : row.name_id
+  if (row.category) F.category = row.category
+  for (const key of NUTRIENT_FIELDS) F[key] = String(Math.round(Number(row[key]) * 10) / 10)
+  F.source = row.source
+  F.sourceId = String(row.source_id)
+  render()
+}
+
 App.on('click', {
   'cf-open': (el) => {
     ui.customForm = { ...emptyCustomForm(el.dataset.name || ''), open: true }
@@ -149,11 +195,14 @@ App.on('click', {
     render()
   },
   'cf-delete': (el) => deleteCustomFood(el.dataset.id),
+  'cf-pick': (el) => pickReference(el.dataset.source, el.dataset.sourceId),
 })
 
 function updateCustomField(el) {
   const F = ui.customForm
   F[el.dataset.field] = el.value
+  // Angka gizi diubah setelah memilih dari daftar acuan: tidak lagi terverifikasi
+  if (NUTRIENT_FIELDS.includes(el.dataset.field)) F.source = F.sourceId = null
   render()
 }
 
@@ -164,4 +213,9 @@ App.on('submit', {
     e.preventDefault()
     saveCustomFood()
   },
+})
+
+// Daftar acuan dari server sudah dimuat: gambar ulang supaya saran memakai data terbaru
+AppEvents.listen('reference-updated', () => {
+  if (ui.customForm.open) render()
 })
