@@ -2,7 +2,7 @@
  * NutriTrack: fitur bahan tambahan
  * Pengguna bisa menambah bahan yang belum ada di daftar (misalnya bahan khas daerahnya).
  * Bahan tambahan hanya terlihat di akun pemiliknya dan langsung bisa dipakai di semua menu.
- * Saat mengetik nama, muncul saran dari daftar acuan (TKPI) yang tahan typo.
+ * Saat mengetik nama, muncul saran dari daftar acuan (TKPI), dan bisa mencari di database USDA.
  */
 'use strict'
 
@@ -20,6 +20,7 @@ const emptyCustomForm = (name = '') => ({
   tried: false, // true setelah tombol Simpan ditekan: semua pesan error ditampilkan
   source: null,
   sourceId: null,
+  usda: { busy: false, results: [], note: '' },
 })
 ui.customForm = emptyCustomForm()
 
@@ -65,6 +66,8 @@ function viewCustomForm() {
   const errors = validateCustomFood(F, foods)
   const similar = !errors.name ? findSimilarFoods(F.name, foods) : []
   let suggestions = F.name.trim().length >= 3 && !F.source ? Reference.search(F.name) : []
+  // Hasil USDA yang sedang ditampilkan di bawah tidak diulang di daftar saran
+  suggestions = suggestions.filter((s) => !F.usda.results.some((r) => r.source === s.row.source && r.source_id === s.row.source_id))
   return `
   <form class="custom-form" data-submit="cf-save" novalidate>
     <label class="field">
@@ -77,6 +80,14 @@ function viewCustomForm() {
       <div class="suggest">
         <p class="suggest-title">${suggestions.every((s) => s.row.source === 'CONTOH') ? 'Dari daftar acuan (data contoh)' : 'Dari daftar acuan'}: pilih untuk mengisi nilai gizi otomatis</p>
         <ul>${suggestions.map((s) => viewSuggestion(s.row)).join('')}</ul>
+      </div>` : ''}
+    ${F.name.trim().length >= 3 && !F.source ? `
+      <div class="usda">
+        ${Backend.user
+          ? `<button type="button" class="btn" data-action="cf-usda" ${F.usda.busy ? 'disabled' : ''}>${F.usda.busy ? 'Mencari di USDA…' : 'Tidak ketemu? Cari di database USDA'}</button>`
+          : '<p class="muted small-note">Masuk akun untuk mencari bahan di database USDA.</p>'}
+        ${F.usda.note ? `<p class="muted small-note">${esc(F.usda.note)}</p>` : ''}
+        ${F.usda.results.length ? `<ul>${F.usda.results.map(viewSuggestion).join('')}</ul>` : ''}
       </div>` : ''}
     <label class="field">
       <span>Kategori</span>
@@ -182,6 +193,20 @@ function pickReference(source, sourceId) {
   render()
 }
 
+async function searchUsda() {
+  const F = ui.customForm
+  F.usda = { busy: true, results: [], note: '' }
+  render()
+  try {
+    const { results, query, translated } = await Reference.searchOnline(F.name.trim())
+    const searched = translated ? ` (dicari sebagai "${query}")` : ''
+    F.usda = { busy: false, results, note: results.length ? `Hasil dari USDA FoodData Central${searched}:` : `Tidak ada hasil di USDA${searched}. Isi nilai gizinya sendiri.` }
+  } catch (err) {
+    F.usda = { busy: false, results: [], note: err.message }
+  }
+  render()
+}
+
 App.on('click', {
   'cf-open': (el) => {
     ui.customForm = { ...emptyCustomForm(el.dataset.name || ''), open: true }
@@ -196,6 +221,7 @@ App.on('click', {
   },
   'cf-delete': (el) => deleteCustomFood(el.dataset.id),
   'cf-pick': (el) => pickReference(el.dataset.source, el.dataset.sourceId),
+  'cf-usda': () => searchUsda(),
 })
 
 function updateCustomField(el) {
@@ -203,6 +229,7 @@ function updateCustomField(el) {
   F[el.dataset.field] = el.value
   // Angka gizi diubah setelah memilih dari daftar acuan: tidak lagi terverifikasi
   if (NUTRIENT_FIELDS.includes(el.dataset.field)) F.source = F.sourceId = null
+  if (el.dataset.field === 'name') F.usda = { busy: false, results: [], note: '' }
   render()
 }
 

@@ -39,6 +39,29 @@ const Reference = (() => {
     }
   }
 
+  // Gabungkan hasil USDA ke daftar acuan supaya pencarian berikutnya tidak perlu ke server lagi
+  function merge(found) {
+    const key = (r) => `${r.source}|${r.source_id}`
+    const known = new Set(rows.map(key))
+    const fresh = found.filter((r) => !known.has(key(r)))
+    if (!fresh.length) return
+    rows = [...rows, ...fresh]
+    if (origin === 'server') save(CACHE_KEY, { at: Date.now(), rows })
+  }
+
+  // Pesan error Edge Function dalam bahasa yang dimengerti pengguna
+  async function describeFunctionError(error) {
+    let detail = ''
+    try {
+      detail = (await error.context.json()).error || ''
+    } catch {
+      // respons bukan JSON
+    }
+    if (detail) return detail
+    if (/not found|404/i.test(error.message || '')) return 'Edge Function usda-search belum di-deploy ke Supabase.'
+    return 'Pencarian USDA gagal. Coba lagi beberapa saat lagi.'
+  }
+
   AppEvents.listen('backend-status', (status) => {
     if (status === 'online') refresh()
   })
@@ -56,6 +79,16 @@ const Reference = (() => {
     },
     find(source, sourceId) {
       return rows.find((r) => r.source === source && String(r.source_id) === String(sourceId)) || null
+    },
+    // Cari di USDA FoodData Central lewat Edge Function (kunci API USDA disimpan di server, bukan di sini)
+    async searchOnline(query) {
+      const db = Backend.client
+      if (!db || !Backend.user) throw new Error('Masuk akun dulu untuk mencari di database USDA.')
+      const { data, error } = await db.functions.invoke('usda-search', { body: { q: query } })
+      if (error) throw new Error(await describeFunctionError(error))
+      const results = (data && data.results) || []
+      merge(results)
+      return { results, query: data && data.query, translated: Boolean(data && data.translated) }
     },
   }
 })()

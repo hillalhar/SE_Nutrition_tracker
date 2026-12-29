@@ -24,8 +24,8 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 | 14 | Pengingat ke database | Anggota 4 | ✅ Selesai |
 | 15 | Rilis pertama | Anggota 5 | ✅ Selesai |
 | 16 | Tambah bahan sendiri | Anggota 1 | ✅ Selesai |
-| 17 | Daftar acuan TKPI & saran typo | Anggota 2 | 🆕 Tahap ini |
-| 18 | Cadangan USDA & kamus alias | Anggota 3 | ⏳ Belum |
+| 17 | Daftar acuan TKPI & saran typo | Anggota 2 | ✅ Selesai |
+| 18 | Cadangan USDA & kamus alias | Anggota 3 | 🆕 Tahap ini |
 
 ## Yang baru di tahap 17
 
@@ -33,6 +33,13 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 - Saat mengetik nama bahan, muncul saran dari daftar acuan yang tahan typo (kemiripan trigram, `js/logic/fuzzy.js`). Memilih saran mengisi nilai gizi otomatis.
 - Label sumber: "Terverifikasi · TKPI", "Data contoh", atau "Diisi sendiri". Peringatan kalau nama mirip bahan yang sudah ada.
 - Sebelum data TKPI resmi diimpor, dipakai 25 data contoh (`supabase/007_food_reference_contoh.sql`).
+
+## Yang baru di tahap 18
+
+- Edge Function `usda-search` mencari bahan di USDA FoodData Central. API key USDA disimpan di server Supabase, tidak pernah dikirim ke browser.
+- Kamus alias Indonesia → Inggris yang dicek manual (`kamus.js`), misalnya "tahu" → tofu, bukan "know".
+- Hasil USDA disimpan ke `food_reference` sebagai cache, dengan nama yang diketik pengguna sebagai alias.
+- Unit test Edge Function: `deno test` di folder `supabase/functions/usda-search`.
 
 ## Cara menjalankan
 
@@ -48,6 +55,7 @@ Selama `js/backend/config.js` masih kosong, aplikasi berjalan dalam **mode offli
 4. Isi daftar acuan: jalankan `supabase/007_food_reference_contoh.sql` (data contoh), atau impor data TKPI resmi dengan `tools/csv-ke-sql.html` (buka di browser, tempel CSV, salin SQL ke SQL Editor).
 5. Buka **Project Settings → API** (atau tombol **Connect**). Salin **Project URL** dan kunci **anon / publishable** ke `js/backend/config.js`.
 6. Buka `index.html`. Layar **Masuk / Daftar** harus muncul (artinya sudah terhubung ke server).
+7. Edge Function USDA (opsional): daftar API key gratis di https://fdc.nal.usda.gov/api-key-signup, install [Supabase CLI](https://supabase.com/docs/guides/cli), lalu dari folder repo: `supabase login`, `supabase link --project-ref <ref-project>`, `supabase secrets set USDA_API_KEY=<kunci>`, `supabase functions deploy usda-search`. Tanpa langkah ini aplikasi tetap jalan, hanya tombol cari USDA yang gagal.
 
 **Tabel di database:**
 
@@ -59,7 +67,7 @@ Selama `js/backend/config.js` masih kosong, aplikasi berjalan dalam **mode offli
 | `custom_prices` | harga yang diubah pengguna |
 | `reminders` | jadwal pengingat |
 | `custom_foods` | bahan tambahan buatan pengguna (primary key gabungan user_id + id) |
-| `food_reference` | daftar bahan acuan TKPI. **Dibaca semua orang**, tidak bisa diubah dari aplikasi |
+| `food_reference` | daftar bahan acuan TKPI dan cache USDA. **Dibaca semua orang**, tidak bisa diubah dari aplikasi |
 
 Semua tabel memakai **Row Level Security**: setiap akun hanya bisa membaca, menambah, mengubah, dan menghapus baris miliknya sendiri. Tamu tanpa login tidak bisa membaca apa pun. Pengecualiannya `food_reference`: semua orang boleh membaca, tidak ada yang bisa mengubah dari aplikasi.
 
@@ -124,6 +132,13 @@ nutritrack/
 │   └── utils/
 │       └── format.js
 ├── supabase/
+│   ├── functions/
+│   │   └── usda-search/
+│   │       ├── index.ts
+│   │       ├── index_test.ts
+│   │       ├── kamus.js
+│   │       ├── usda.js
+│   │       └── usda.test.js
 │   ├── 001_profiles.sql
 │   ├── 002_food_logs.sql
 │   ├── 003_stock_prices_budget.sql

@@ -9,6 +9,6 @@
 'use strict'
 
 const BACKEND_CONFIG = {
-  url: '', // contoh: 'https://abcdefghijkl.supabase.co'
-  anonKey: '', // kunci anon / publishable
+  url: 'https://imjqwdfessxfdwinlltq.supabase.co', // contoh: 'https://abcdefghijkl.supabase.co'
+  anonKey: 'sb_publishable_Dj3uF1ZFUMq91zeFEcGpjw_JK5-0Qt0', // kunci anon / publishable
 }
