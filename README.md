@@ -25,14 +25,7 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 | 15 | Rilis pertama | Anggota 5 | ✅ Selesai |
 | 16 | Tambah bahan sendiri | Anggota 1 | ✅ Selesai |
 | 17 | Daftar acuan TKPI & saran typo | Anggota 2 | ✅ Selesai |
-| 18 | Cadangan USDA & kamus alias | Anggota 3 | 🆕 Tahap ini |
-
-## Yang baru di tahap 17
-
-- Tabel `food_reference` (dibaca semua orang) untuk data TKPI, diimpor dengan alat `tools/csv-ke-sql.html`.
-- Saat mengetik nama bahan, muncul saran dari daftar acuan yang tahan typo (kemiripan trigram, `js/logic/fuzzy.js`). Memilih saran mengisi nilai gizi otomatis.
-- Label sumber: "Terverifikasi · TKPI", "Data contoh", atau "Diisi sendiri". Peringatan kalau nama mirip bahan yang sudah ada.
-- Sebelum data TKPI resmi diimpor, dipakai 25 data contoh (`supabase/007_food_reference_contoh.sql`).
+| 18 | Cadangan USDA & kamus alias | Anggota 3 | ✅ Selesai |
 
 ## Yang baru di tahap 18
 
