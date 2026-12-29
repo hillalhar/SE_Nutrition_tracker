@@ -71,3 +71,52 @@ function pricesToRows(prices) {
 function rowsToPrices(rows) {
   return Object.fromEntries((rows || []).map((r) => [r.food_id, Number(r.price_per_100g)]))
 }
+
+// ---------- Pengingat (tabel reminders) ----------
+// Urutan pengingat disimpan di kolom position supaya tampil sama di semua perangkat
+function remindersToRows(reminders) {
+  return (reminders || []).map((r, i) => ({ id: r.id, label: r.label, time: r.time, enabled: !!r.enabled, position: i }))
+}
+
+function rowsToReminders(rows) {
+  return [...(rows || [])]
+    .sort((a, b) => a.position - b.position)
+    .map((r) => ({ id: r.id, label: r.label, time: r.time, enabled: r.enabled }))
+}
+
+// ---------- Bahan tambahan (tabel custom_foods) ----------
+function customFoodsToRows(foods) {
+  return (foods || []).map((f) => ({
+    id: f.id,
+    name: f.name,
+    category: f.category,
+    kcal: f.kcal,
+    protein: f.protein,
+    carbs: f.carbs,
+    fat: f.fat,
+    price_per_100g: f.price,
+    portion_unit: f.portion.unit,
+    portion_grams: f.portion.grams,
+    source: f.source || null,
+    source_id: f.sourceId || null,
+  }))
+}
+
+function rowsToCustomFoods(rows) {
+  return (rows || []).map((r) => ({
+    id: r.id,
+    name: r.name,
+    category: r.category,
+    kcal: Number(r.kcal),
+    protein: Number(r.protein),
+    carbs: Number(r.carbs),
+    fat: Number(r.fat),
+    price: Number(r.price_per_100g),
+    unit: 'g',
+    group: r.id,
+    portion: { grams: Number(r.portion_grams), unit: r.portion_unit },
+    custom: true,
+    source: r.source || null,
+    sourceId: r.source_id || null,
+  }))
+}

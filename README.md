@@ -20,42 +20,49 @@ Project mata kuliah Software Engineering, Kelompok 5. Mendukung SDG 3: Good Heal
 | 10 | Login & daftar akun | Anggota 5 | ✅ Selesai |
 | 11 | Profil ke database | Anggota 1 | ✅ Selesai |
 | 12 | Catatan makan ke database | Anggota 2 | ✅ Selesai |
-| 13 | Stok, harga & budget ke database | Anggota 3 | 🆕 Tahap ini |
-| 14 | Pengingat ke database | Anggota 4 | ⏳ Belum |
-| 15 | Rilis pertama | Anggota 5 | ⏳ Belum |
-| 16 | Tambah bahan sendiri | Anggota 1 | ⏳ Belum |
-| 17 | Daftar acuan TKPI & saran typo | Anggota 2 | ⏳ Belum |
-| 18 | Cadangan USDA & kamus alias | Anggota 3 | ⏳ Belum |
+| 13 | Stok, harga & budget ke database | Anggota 3 | ✅ Selesai |
+| 14 | Pengingat ke database | Anggota 4 | ✅ Selesai |
+| 15 | Rilis pertama | Anggota 5 | ✅ Selesai |
+| 16 | Tambah bahan sendiri | Anggota 1 | ✅ Selesai |
+| 17 | Daftar acuan TKPI & saran typo | Anggota 2 | ✅ Selesai |
+| 18 | Cadangan USDA & kamus alias | Anggota 3 | 🆕 Tahap ini |
 
-## Yang baru di tahap 13
+## Yang baru di tahap 18
 
-- Tabel `stock_status` dan `custom_prices`, serta kolom `profiles.monthly_budget`.
-- Bahan kosong, harga yang diubah, dan budget bulanan ikut tersimpan di akun.
+- Edge Function `usda-search` mencari bahan di USDA FoodData Central. API key USDA disimpan di server Supabase, tidak pernah dikirim ke browser.
+- Kamus alias Indonesia → Inggris yang dicek manual (`kamus.js`), misalnya "tahu" → tofu, bukan "know".
+- Hasil USDA disimpan ke `food_reference` sebagai cache, dengan nama yang diketik pengguna sebagai alias.
+- Unit test Edge Function: `deno test` di folder `supabase/functions/usda-search`.
 
 ## Cara menjalankan
 
 Tidak perlu install apa pun. **Double-click `index.html`**, aplikasi langsung terbuka di browser.
-Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 29 test lulus"**.
+Untuk menjalankan unit test, buka `test.html` di browser. Hasilnya harus **"Semua 39 test lulus"**.
 Selama `js/backend/config.js` masih kosong, aplikasi berjalan dalam **mode offline** (data hanya di browser). Cara menghubungkan ke Supabase ada di bagian berikutnya.
 
 ## Database (Supabase)
 
 1. Daftar di [supabase.com](https://supabase.com), lalu **New project** (region Singapore). Satu project untuk satu tim sudah cukup.
 2. Buka **Authentication → Sign In / Providers → Email**. Pastikan Email aktif. Untuk demo di kelas, matikan **Confirm email** supaya akun bisa langsung dipakai tanpa membuka email konfirmasi.
-3. Buka **SQL Editor → New query**, lalu jalankan file berikut **berurutan** (tempel isi file → **Run**): `supabase/001_profiles.sql`, `supabase/002_food_logs.sql`, `supabase/003_stock_prices_budget.sql`. Semua file aman dijalankan ulang.
-4. Buka **Project Settings → API** (atau tombol **Connect**). Salin **Project URL** dan kunci **anon / publishable** ke `js/backend/config.js`.
-5. Buka `index.html`. Layar **Masuk / Daftar** harus muncul (artinya sudah terhubung ke server).
+3. Buka **SQL Editor → New query**, tempel isi `supabase/schema-lengkap.sql`, lalu **Run**. Project lama yang sudah menjalankan file sebelumnya cukup menjalankan file yang belum (sampai `006`).
+4. Isi daftar acuan: jalankan `supabase/007_food_reference_contoh.sql` (data contoh), atau impor data TKPI resmi dengan `tools/csv-ke-sql.html` (buka di browser, tempel CSV, salin SQL ke SQL Editor).
+5. Buka **Project Settings → API** (atau tombol **Connect**). Salin **Project URL** dan kunci **anon / publishable** ke `js/backend/config.js`.
+6. Buka `index.html`. Layar **Masuk / Daftar** harus muncul (artinya sudah terhubung ke server).
+7. Edge Function USDA (opsional): daftar API key gratis di https://fdc.nal.usda.gov/api-key-signup, install [Supabase CLI](https://supabase.com/docs/guides/cli), lalu dari folder repo: `supabase login`, `supabase link --project-ref <ref-project>`, `supabase secrets set USDA_API_KEY=<kunci>`, `supabase functions deploy usda-search`. Tanpa langkah ini aplikasi tetap jalan, hanya tombol cari USDA yang gagal.
 
 **Tabel di database:**
 
 | Tabel | Isi |
 |---|---|
-| `profiles` | profil, budget bulanan |
+| `profiles` | profil, budget bulanan, pengaturan notifikasi |
 | `food_logs` | catatan makan |
 | `stock_status` | bahan yang ditandai kosong |
 | `custom_prices` | harga yang diubah pengguna |
+| `reminders` | jadwal pengingat |
+| `custom_foods` | bahan tambahan buatan pengguna (primary key gabungan user_id + id) |
+| `food_reference` | daftar bahan acuan TKPI dan cache USDA. **Dibaca semua orang**, tidak bisa diubah dari aplikasi |
 
-Semua tabel memakai **Row Level Security**: setiap akun hanya bisa membaca, menambah, mengubah, dan menghapus baris miliknya sendiri. Tamu tanpa login tidak bisa membaca apa pun.
+Semua tabel memakai **Row Level Security**: setiap akun hanya bisa membaca, menambah, mengubah, dan menghapus baris miliknya sendiri. Tamu tanpa login tidak bisa membaca apa pun. Pengecualiannya `food_reference`: semua orang boleh membaca, tidak ada yang bisa mengubah dari aplikasi.
 
 > **Keamanan:** kunci **anon / publishable** memang dibuat untuk dipakai di frontend dan aman di-commit, karena data dilindungi Row Level Security. Kunci **service_role / secret** **jangan pernah** dimasukkan ke kode atau di-push ke GitHub.
 
@@ -79,12 +86,15 @@ nutritrack/
 ├── js/
 │   ├── backend/
 │   │   ├── tables/
+│   │   │   ├── custom-foods.js
 │   │   │   ├── food-logs.js
 │   │   │   ├── profiles.js
+│   │   │   ├── reminders.js
 │   │   │   └── stock-prices.js
 │   │   ├── client.js
 │   │   ├── config.js
 │   │   ├── mapping.js
+│   │   ├── reference.js
 │   │   └── sync.js
 │   ├── core/
 │   │   ├── app.js
@@ -92,10 +102,12 @@ nutritrack/
 │   │   ├── registry.js
 │   │   └── state.js
 │   ├── data/
-│   │   └── foods.js
+│   │   ├── foods.js
+│   │   └── reference-contoh.js
 │   ├── features/
 │   │   ├── account.js
 │   │   ├── budget.js
+│   │   ├── custom-foods.js
 │   │   ├── dashboard.js
 │   │   ├── foodlog.js
 │   │   ├── profile.js
@@ -103,6 +115,8 @@ nutritrack/
 │   │   ├── stock.js
 │   │   └── summary.js
 │   ├── logic/
+│   │   ├── custom-food.js
+│   │   ├── fuzzy.js
 │   │   ├── notify.js
 │   │   ├── nutrition.js
 │   │   ├── planner.js
@@ -111,9 +125,23 @@ nutritrack/
 │   └── utils/
 │       └── format.js
 ├── supabase/
+│   ├── functions/
+│   │   └── usda-search/
+│   │       ├── index.ts
+│   │       ├── index_test.ts
+│   │       ├── kamus.js
+│   │       ├── usda.js
+│   │       └── usda.test.js
 │   ├── 001_profiles.sql
 │   ├── 002_food_logs.sql
-│   └── 003_stock_prices_budget.sql
+│   ├── 003_stock_prices_budget.sql
+│   ├── 004_reminders.sql
+│   ├── 005_custom_foods.sql
+│   ├── 006_food_reference.sql
+│   ├── 007_food_reference_contoh.sql
+│   └── schema-lengkap.sql
+├── tools/
+│   └── csv-ke-sql.html
 ├── README.md
 ├── index.html
 └── test.html

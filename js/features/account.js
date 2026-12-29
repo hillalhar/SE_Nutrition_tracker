@@ -164,5 +164,10 @@ App.on('submit', {
   },
 })
 
+// Saat internet kembali, data yang gagal terkirim dikirim ulang otomatis
+window.addEventListener('online', () => {
+  if (Backend.user && Sync.status === 'error') Sync.retry()
+})
+
 // Hubungkan ke server setelah semua file dimuat dan halaman pertama tergambar
 window.addEventListener('DOMContentLoaded', () => Backend.connect())
